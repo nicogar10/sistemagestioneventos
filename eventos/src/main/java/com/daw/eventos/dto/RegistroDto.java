@@ -14,7 +14,7 @@ public class RegistroDto {
     private String nombre;
 
     @NotBlank(message = "El apellido es obligatorio")
-    private String apellido;
+    private String apellidos;
 
     @NotBlank(message = "El email es obligatorio")
     @Email(message = "El email debe ser válido")

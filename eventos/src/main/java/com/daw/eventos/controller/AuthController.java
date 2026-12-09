@@ -51,7 +51,7 @@ public class AuthController {
 
         try {
 
-            usuarioService.registrar(dto.getNombre(), dto.getApellido(), dto.getEmail(), dto.getPassword());
+            usuarioService.registrar(dto.getNombre(), dto.getApellidos(), dto.getEmail(), dto.getPassword());
         
         } catch (IllegalArgumentException e) {
 
