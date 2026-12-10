@@ -4,6 +4,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import com.daw.eventos.model.Lugar;
 import com.daw.eventos.service.LugarService;
@@ -14,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 @Controller
 @RequestMapping("/admin/lugares")
 @RequiredArgsConstructor
-public class LugarController {
+public class LugarCrudController {
 
     private final LugarService lugarService;
 
@@ -38,7 +40,8 @@ public class LugarController {
 
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute Lugar lugar,
-                          BindingResult result) {
+                          BindingResult result,
+                          RedirectAttributes redirect) {
 
         if (result.hasErrors()) {
             return "lugares/formulario";
@@ -46,12 +49,27 @@ public class LugarController {
 
         lugarService.guardar(lugar);
 
+        redirect.addFlashAttribute("mensaje",
+                "Lugar guardado correctamente");
+
         return "redirect:/admin/lugares";
     }
 
     @PostMapping("/eliminar/{id}")
-    public String eliminar(@PathVariable Long id) {
-        lugarService.eliminar(id);
+    public String eliminar(@PathVariable Long id,
+                           RedirectAttributes redirect) {
+
+        try {
+            lugarService.eliminar(id);
+
+            redirect.addFlashAttribute("mensaje",
+                    "Lugar eliminado correctamente");
+
+        } catch (DataIntegrityViolationException e) {
+            redirect.addFlashAttribute("error",
+                    "No se puede eliminar un lugar con eventos asociados");
+        }
+
         return "redirect:/admin/lugares";
     }
 }

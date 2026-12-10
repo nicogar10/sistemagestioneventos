@@ -3,8 +3,10 @@ package com.daw.eventos.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.daw.eventos.model.Evento;
+import com.daw.eventos.model.EstadoEvento;
 import com.daw.eventos.repository.EventoRepository;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -15,31 +17,62 @@ import lombok.RequiredArgsConstructor;
 public class EventoService {
 
     private final EventoRepository eventoRepository;
+    private final LugarService lugarService;
+    private final OrganizadorService organizadorService;
 
     public List<Evento> listar() {
         return eventoRepository.findAll();
     }
 
-    public Evento buscarPorId(Long id) {
-        return eventoRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Evento no encontrado"));
+    public List<Evento> listarPublicados() {
+        return eventoRepository.findByEstado(EstadoEvento.PUBLICADO);
     }
 
+    public Evento buscarPorId(Long id) {
+        return eventoRepository.findById(id)
+                .orElseThrow(() ->
+                        new EntityNotFoundException("Evento no encontrado"));
+    }
+
+    @Transactional
     public Evento guardar(Evento evento) {
 
-        if (evento.getFechaFin().isBefore(evento.getFechaInicio())
-                || evento.getFechaFin().isEqual(evento.getFechaInicio())) {
+        if (evento.getLugar() == null
+                || evento.getLugar().getId() == null) {
+            throw new IllegalArgumentException("Debes seleccionar un lugar");
+        }
+
+        if (evento.getOrganizador() == null
+                || evento.getOrganizador().getId() == null) {
+            throw new IllegalArgumentException("Debes seleccionar un organizador");
+        }
+
+        evento.setLugar(
+                lugarService.buscarPorId(evento.getLugar().getId()));
+
+        evento.setOrganizador(
+                organizadorService.buscarPorId(evento.getOrganizador().getId()));
+
+        if (!evento.getFechaFin().isAfter(evento.getFechaInicio())) {
             throw new IllegalArgumentException(
                     "La fecha de finalización debe ser posterior a la de inicio");
         }
 
         if (evento.getAforoMaximo() <= 0) {
-            throw new IllegalArgumentException("El aforo debe ser mayor que cero");
+            throw new IllegalArgumentException(
+                    "El aforo debe ser mayor que cero");
         }
 
         if (evento.getAforoMaximo() > evento.getLugar().getCapacidad()) {
             throw new IllegalArgumentException(
                     "El aforo no puede superar la capacidad del lugar");
+        }
+
+        if (evento.getId() != null) {
+            Evento original = buscarPorId(evento.getId());
+            evento.setFechaCreacion(original.getFechaCreacion());
+        } else {
+            evento.setFechaCreacion(null);
         }
 
         return eventoRepository.save(evento);
