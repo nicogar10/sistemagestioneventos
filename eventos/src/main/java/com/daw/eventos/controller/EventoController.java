@@ -26,6 +26,8 @@ import lombok.RequiredArgsConstructor;
 
 import com.daw.eventos.service.OpenMeteoService;
 
+import com.daw.eventos.service.GoogleMapsService;
+
 @Controller
 @RequestMapping("/eventos")
 @RequiredArgsConstructor
@@ -35,6 +37,7 @@ public class EventoController {
     private final LugarService lugarService;
     private final OrganizadorService organizadorService;
     private final OpenMeteoService openMeteoService;
+    private final GoogleMapsService googleMapsService;
 
     @GetMapping
     public String catalogo(
@@ -110,6 +113,9 @@ public class EventoController {
 
         model.addAttribute("meteorologia",
                 openMeteoService.obtenerPrevision(evento));
+
+        model.addAttribute("mapaUrl",
+                googleMapsService.generarMapa(evento.getLugar()));
 
         return "eventos/detalle";
     }

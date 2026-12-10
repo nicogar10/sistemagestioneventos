@@ -89,7 +89,26 @@
             <span th:text="${evento.lugar.provincia}"></span>
         </p>
 
-        <!-- Google Maps pendiente de integración -->
+        <!-- Google Maps -->
+
+        <div th:if="${mapaUrl != null}"
+             class="ratio ratio-16x9 mb-4">
+
+            <iframe th:src="${mapaUrl}"
+                    title="Ubicación del evento"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    allowfullscreen>
+            </iframe>
+
+        </div>
+
+        <div th:if="${mapaUrl == null}"
+             class="alert alert-info">
+
+            El mapa no está disponible en estos momentos.
+
+        </div>
 
         <hr>
 
@@ -112,7 +131,7 @@
 
         <p th:text="${evento.organizador.descripcion}"></p>
 
-        <!-- Previsión meteorológica -->
+        <!-- Open-Meteo -->
 
         <section th:if="${evento.aireLibre}">
 
