@@ -10,6 +10,9 @@ import com.daw.eventos.repository.LugarRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 @Service
 @RequiredArgsConstructor
 public class LugarService {
@@ -32,4 +35,18 @@ public class LugarService {
     public void eliminar(Long id) {
         lugarRepository.deleteById(id);
     }
+
+    public Page<Lugar> buscarLugares(
+        String nombre,
+        String ciudad,
+        String provincia,
+        Pageable pageable) {
+
+    return lugarRepository.buscarLugares(
+        nombre,
+        ciudad,
+        provincia,
+        pageable
+    );
+}
 }

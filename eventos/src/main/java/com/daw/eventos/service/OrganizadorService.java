@@ -9,6 +9,8 @@ import com.daw.eventos.repository.OrganizadorRepository;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
@@ -32,4 +34,15 @@ public class OrganizadorService {
     public void eliminar(Long id) {
         organizadorRepository.deleteById(id);
     }
+    public Page<Organizador> buscarOrganizadores(
+        String nombre,
+        String email,
+        Pageable pageable) {
+
+    return organizadorRepository.buscarOrganizadores(
+        nombre,
+        email,
+        pageable
+    );
+}
 }

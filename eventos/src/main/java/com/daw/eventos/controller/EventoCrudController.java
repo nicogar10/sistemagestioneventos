@@ -16,6 +16,12 @@ import com.daw.eventos.service.OrganizadorService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import java.time.LocalDate;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 
 @Controller
 @RequestMapping("/admin/eventos")
@@ -27,8 +33,50 @@ public class EventoCrudController {
     private final OrganizadorService organizadorService;
 
     @GetMapping
-    public String listar(Model model) {
-        model.addAttribute("eventos", eventoService.listar());
+    public String listar(
+            @RequestParam(required = false) String nombre,
+            @RequestParam(required = false) String categoria,
+            @RequestParam(required = false) Long lugarId,
+            @RequestParam(required = false) Long organizadorId,
+            @RequestParam(required = false) EstadoEvento estado,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @RequestParam(defaultValue = "fechaAsc") String orden,
+            @RequestParam(defaultValue = "0") int pagina,
+            Model model) {
+
+        Sort sort = switch (orden) {
+            case "fechaDesc" -> Sort.by("fechaInicio").descending();
+            case "precioAsc" -> Sort.by("precio").ascending();
+            case "precioDesc" -> Sort.by("precio").descending();
+            case "nombre" -> Sort.by("nombre").ascending();
+            default -> Sort.by("fechaInicio").ascending();
+        };
+
+        PageRequest pageable = PageRequest.of(
+                Math.max(pagina, 0), 10, sort.and(Sort.by("id")));
+
+        Page<Evento> eventos = eventoService.buscarEventos(
+                estado, nombre, categoria, lugarId,
+                organizadorId, desde, hasta, pageable);
+
+        model.addAttribute("eventos", eventos.getContent());
+        model.addAttribute("pagina", eventos);
+
+        model.addAttribute("categorias", eventoService.listarCategorias());
+        model.addAttribute("lugares", lugarService.listar());
+        model.addAttribute("organizadores", organizadorService.listar());
+        model.addAttribute("estados", EstadoEvento.values());
+
+        model.addAttribute("nombre", nombre);
+        model.addAttribute("categoria", categoria);
+        model.addAttribute("lugarId", lugarId);
+        model.addAttribute("organizadorId", organizadorId);
+        model.addAttribute("estado", estado);
+        model.addAttribute("desde", desde);
+        model.addAttribute("hasta", hasta);
+        model.addAttribute("orden", orden);
+
         return "eventos/listado";
     }
 
@@ -52,9 +100,9 @@ public class EventoCrudController {
 
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute Evento evento,
-                          BindingResult result,
-                          Model model,
-                          RedirectAttributes redirect) {
+            BindingResult result,
+            Model model,
+            RedirectAttributes redirect) {
 
         if (result.hasErrors()) {
             cargarDatos(model);
@@ -81,7 +129,7 @@ public class EventoCrudController {
 
     @PostMapping("/eliminar/{id}")
     public String eliminar(@PathVariable Long id,
-                           RedirectAttributes redirect) {
+            RedirectAttributes redirect) {
 
         try {
             eventoService.eliminar(id);

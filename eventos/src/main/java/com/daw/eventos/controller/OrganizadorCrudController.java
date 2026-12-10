@@ -13,6 +13,10 @@ import com.daw.eventos.service.OrganizadorService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
 @Controller
 @RequestMapping("/admin/organizadores")
 @RequiredArgsConstructor
@@ -21,9 +25,31 @@ public class OrganizadorCrudController {
     private final OrganizadorService organizadorService;
 
     @GetMapping
-    public String listar(Model model) {
-        model.addAttribute("organizadores",
-                organizadorService.listar());
+    public String listar(
+            @RequestParam(required = false) String nombre,
+            @RequestParam(required = false) String email,
+            @RequestParam(defaultValue = "nombreAsc") String orden,
+            @RequestParam(defaultValue = "0") int pagina,
+            Model model) {
+
+        Sort sort = switch (orden) {
+            case "nombreDesc" -> Sort.by("nombre").descending();
+            case "email" -> Sort.by("email").ascending();
+            default -> Sort.by("nombre").ascending();
+        };
+
+        PageRequest pageable = PageRequest.of(
+                Math.max(pagina, 0), 10, sort.and(Sort.by("id")));
+
+        Page<Organizador> organizadores = organizadorService.buscarOrganizadores(
+                nombre, email, pageable);
+
+        model.addAttribute("organizadores", organizadores.getContent());
+        model.addAttribute("pagina", organizadores);
+
+        model.addAttribute("nombre", nombre);
+        model.addAttribute("email", email);
+        model.addAttribute("orden", orden);
 
         return "organizadores/listado";
     }
@@ -44,8 +70,8 @@ public class OrganizadorCrudController {
 
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute Organizador organizador,
-                          BindingResult result,
-                          RedirectAttributes redirect) {
+            BindingResult result,
+            RedirectAttributes redirect) {
 
         if (result.hasErrors()) {
             return "organizadores/formulario";
@@ -61,7 +87,7 @@ public class OrganizadorCrudController {
 
     @PostMapping("/eliminar/{id}")
     public String eliminar(@PathVariable Long id,
-                           RedirectAttributes redirect) {
+            RedirectAttributes redirect) {
 
         try {
             organizadorService.eliminar(id);

@@ -13,6 +13,10 @@ import com.daw.eventos.service.LugarService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
 @Controller
 @RequestMapping("/admin/lugares")
 @RequiredArgsConstructor
@@ -21,27 +25,59 @@ public class LugarCrudController {
     private final LugarService lugarService;
 
     @GetMapping
-    public String listar(Model model) {
-        model.addAttribute("lugares", lugarService.listar());
+    public String listar(
+            @RequestParam(required = false) String nombre,
+            @RequestParam(required = false) String ciudad,
+            @RequestParam(required = false) String provincia,
+            @RequestParam(defaultValue = "nombre") String orden,
+            @RequestParam(defaultValue = "0") int pagina,
+            Model model) {
+
+        Sort sort = switch (orden) {
+            case "ciudad" -> Sort.by("ciudad").ascending();
+            case "capacidadAsc" -> Sort.by("capacidad").ascending();
+            case "capacidadDesc" -> Sort.by("capacidad").descending();
+            default -> Sort.by("nombre").ascending();
+        };
+
+        PageRequest pageable = PageRequest.of(
+                Math.max(pagina, 0), 10, sort.and(Sort.by("id")));
+
+        Page<Lugar> lugares = lugarService.buscarLugares(
+                nombre, ciudad, provincia, pageable);
+
+        model.addAttribute("lugares", lugares.getContent());
+        model.addAttribute("pagina", lugares);
+
+        model.addAttribute("nombre", nombre);
+        model.addAttribute("ciudad", ciudad);
+        model.addAttribute("provincia", provincia);
+        model.addAttribute("orden", orden);
+
         return "lugares/listado";
     }
 
     @GetMapping("/nuevo")
     public String nuevo(Model model) {
+
         model.addAttribute("lugar", new Lugar());
+
         return "lugares/formulario";
     }
 
     @GetMapping("/editar/{id}")
     public String editar(@PathVariable Long id, Model model) {
-        model.addAttribute("lugar", lugarService.buscarPorId(id));
+
+        model.addAttribute("lugar",
+                lugarService.buscarPorId(id));
+
         return "lugares/formulario";
     }
 
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute Lugar lugar,
-                          BindingResult result,
-                          RedirectAttributes redirect) {
+            BindingResult result,
+            RedirectAttributes redirect) {
 
         if (result.hasErrors()) {
             return "lugares/formulario";
@@ -57,7 +93,7 @@ public class LugarCrudController {
 
     @PostMapping("/eliminar/{id}")
     public String eliminar(@PathVariable Long id,
-                           RedirectAttributes redirect) {
+            RedirectAttributes redirect) {
 
         try {
             lugarService.eliminar(id);
