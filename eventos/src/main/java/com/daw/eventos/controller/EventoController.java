@@ -24,6 +24,8 @@ import com.daw.eventos.service.OrganizadorService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
+import com.daw.eventos.service.OpenMeteoService;
+
 @Controller
 @RequestMapping("/eventos")
 @RequiredArgsConstructor
@@ -32,6 +34,7 @@ public class EventoController {
     private final EventoService eventoService;
     private final LugarService lugarService;
     private final OrganizadorService organizadorService;
+    private final OpenMeteoService openMeteoService;
 
     @GetMapping
     public String catalogo(
@@ -39,10 +42,8 @@ public class EventoController {
             @RequestParam(required = false) String categoria,
             @RequestParam(required = false) Long lugarId,
             @RequestParam(required = false) Long organizadorId,
-            @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
-            @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             @RequestParam(defaultValue = "fechaAsc") String orden,
             @RequestParam(defaultValue = "0") int pagina,
             Model model) {
@@ -56,19 +57,17 @@ public class EventoController {
         };
 
         PageRequest pageable = PageRequest.of(
-            Math.max(pagina, 0), 6, sort.and(Sort.by("id"))
-        );
+                Math.max(pagina, 0), 6, sort.and(Sort.by("id")));
 
         Page<Evento> eventos = eventoService.buscarEventos(
-            EstadoEvento.PUBLICADO,
-            nombre,
-            categoria,
-            lugarId,
-            organizadorId,
-            desde,
-            hasta,
-            pageable
-        );
+                EstadoEvento.PUBLICADO,
+                nombre,
+                categoria,
+                lugarId,
+                organizadorId,
+                desde,
+                hasta,
+                pageable);
 
         model.addAttribute("eventos", eventos.getContent());
         model.addAttribute("pagina", eventos);
@@ -94,17 +93,25 @@ public class EventoController {
         Evento evento;
 
         try {
+
             evento = eventoService.buscarPorId(id);
+
         } catch (EntityNotFoundException e) {
+
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
 
         if (evento.getEstado() != EstadoEvento.PUBLICADO) {
+
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
 
         model.addAttribute("evento", evento);
 
+        model.addAttribute("meteorologia",
+                openMeteoService.obtenerPrevision(evento));
+
         return "eventos/detalle";
     }
+
 }
