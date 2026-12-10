@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.daw.eventos.model.Evento;
+import com.daw.eventos.model.Lugar;
+import com.daw.eventos.model.Organizador;
 import com.daw.eventos.model.EstadoEvento;
 import com.daw.eventos.repository.EventoRepository;
 
@@ -16,6 +18,8 @@ import java.time.LocalDate;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+
+
 
 @Service
 @RequiredArgsConstructor
@@ -43,39 +47,68 @@ public class EventoService {
 
         if (evento.getLugar() == null
                 || evento.getLugar().getId() == null) {
-            throw new IllegalArgumentException("Debes seleccionar un lugar");
+
+            throw new IllegalArgumentException(
+                    "Debes seleccionar un lugar");
         }
 
         if (evento.getOrganizador() == null
                 || evento.getOrganizador().getId() == null) {
-            throw new IllegalArgumentException("Debes seleccionar un organizador");
+
+            throw new IllegalArgumentException(
+                    "Debes seleccionar un organizador");
         }
 
-        evento.setLugar(
-                lugarService.buscarPorId(evento.getLugar().getId()));
+        Lugar lugar = lugarService.buscarPorId(
+                evento.getLugar().getId());
 
-        evento.setOrganizador(
-                organizadorService.buscarPorId(evento.getOrganizador().getId()));
+        Organizador organizador = organizadorService.buscarPorId(
+                evento.getOrganizador().getId());
+
+        evento.setLugar(lugar);
+        evento.setOrganizador(organizador);
+
+        if (evento.getFechaInicio() == null
+                || evento.getFechaFin() == null) {
+
+            throw new IllegalArgumentException(
+                    "Las fechas son obligatorias");
+        }
 
         if (!evento.getFechaFin().isAfter(evento.getFechaInicio())) {
+
             throw new IllegalArgumentException(
-                    "La fecha de finalización debe ser posterior a la de inicio");
+                    "La fecha de fin debe ser posterior a la de inicio");
         }
 
-        if (evento.getAforoMaximo() <= 0) {
+        if (evento.getAforoMaximo() == null
+                || evento.getAforoMaximo() <= 0) {
+
             throw new IllegalArgumentException(
-                    "El aforo debe ser mayor que cero");
+                    "El aforo debe ser mayor que 0");
         }
 
-        if (evento.getAforoMaximo() > evento.getLugar().getCapacidad()) {
+        if (evento.getAforoMaximo() > lugar.getCapacidad()) {
+
             throw new IllegalArgumentException(
-                    "El aforo no puede superar la capacidad del lugar");
+                    "El aforo supera la capacidad del lugar");
+        }
+
+        if (evento.getPrecio() == null
+                || evento.getPrecio().signum() < 0) {
+
+            throw new IllegalArgumentException(
+                    "El precio no puede ser negativo");
         }
 
         if (evento.getId() != null) {
+
             Evento original = buscarPorId(evento.getId());
+
             evento.setFechaCreacion(original.getFechaCreacion());
+
         } else {
+
             evento.setFechaCreacion(null);
         }
 

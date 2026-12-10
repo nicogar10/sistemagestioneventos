@@ -39,4 +39,8 @@ public interface EventoRepository extends JpaRepository<Evento, Long> {
 
     @Query("SELECT DISTINCT e.categoria FROM Evento e ORDER BY e.categoria")
     List<String> buscarCategorias();
+
+
+    boolean existsByLugarIdAndAforoMaximoGreaterThan(
+        Long lugarId, Integer aforoMaximo);
 }

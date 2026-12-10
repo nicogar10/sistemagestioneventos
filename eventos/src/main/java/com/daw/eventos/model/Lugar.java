@@ -1,8 +1,8 @@
-
 package com.daw.eventos.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
+
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
@@ -18,37 +18,32 @@ public class Lugar {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank
-    @Column(nullable = false)
+    @NotBlank(message = "El nombre es obligatorio")
     private String nombre;
 
-    @NotBlank
-    @Column(nullable = false)
+    @NotBlank(message = "La dirección es obligatoria")
     private String direccion;
 
-    @NotBlank
-    @Column(nullable = false)
+    @NotBlank(message = "La ciudad es obligatoria")
     private String ciudad;
 
-    @NotBlank
-    @Column(nullable = false)
+    @NotBlank(message = "La provincia es obligatoria")
     private String provincia;
 
-    @NotBlank
-    @Column(name = "codigo_postal", nullable = false)
+    @NotBlank(message = "El código postal es obligatorio")
+    @Pattern(regexp = "[0-9]{5}",
+            message = "El código postal debe tener 5 dígitos")
     private String codigoPostal;
 
-    @DecimalMin("-90.0")
-    @DecimalMax("90.0")
+    @DecimalMin(value = "-90", message = "Latitud no válida")
+    @DecimalMax(value = "90", message = "Latitud no válida")
     private Double latitud;
 
-    @DecimalMin("-180.0")
-    @DecimalMax("180.0")
+    @DecimalMin(value = "-180", message = "Longitud no válida")
+    @DecimalMax(value = "180", message = "Longitud no válida")
     private Double longitud;
 
-    @NotNull
-    @Min(1)
-    @Column(nullable = false)
+    @NotNull(message = "La capacidad es obligatoria")
+    @Min(value = 1, message = "La capacidad debe ser mayor que 0")
     private Integer capacidad;
-
 }

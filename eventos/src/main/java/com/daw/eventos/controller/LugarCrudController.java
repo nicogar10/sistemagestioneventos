@@ -17,6 +17,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
+import jakarta.persistence.EntityNotFoundException;
+
 @Controller
 @RequestMapping("/admin/lugares")
 @RequiredArgsConstructor
@@ -75,15 +77,27 @@ public class LugarCrudController {
     }
 
     @PostMapping("/guardar")
-    public String guardar(@Valid @ModelAttribute Lugar lugar,
+    public String guardar(
+            @Valid @ModelAttribute Lugar lugar,
             BindingResult result,
+            Model model,
             RedirectAttributes redirect) {
 
         if (result.hasErrors()) {
+
             return "lugares/formulario";
         }
 
-        lugarService.guardar(lugar);
+        try {
+
+            lugarService.guardar(lugar);
+
+        } catch (IllegalArgumentException | EntityNotFoundException e) {
+
+            model.addAttribute("error", e.getMessage());
+
+            return "lugares/formulario";
+        }
 
         redirect.addFlashAttribute("mensaje",
                 "Lugar guardado correctamente");

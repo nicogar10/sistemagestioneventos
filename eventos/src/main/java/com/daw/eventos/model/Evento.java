@@ -1,15 +1,16 @@
-
 package com.daw.eventos.model;
-
-import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.NoArgsConstructor;
-import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+
+import org.springframework.format.annotation.DateTimeFormat;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
+
+import lombok.Getter;
+import lombok.Setter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "eventos")
@@ -22,65 +23,64 @@ public class Evento {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank
-    @Column(nullable = false)
+    @NotBlank(message = "El nombre es obligatorio")
     private String nombre;
 
+    @Size(max = 2000,
+            message = "La descripción no puede superar los 2000 caracteres")
     @Column(length = 2000)
     private String descripcion;
 
-    @NotNull
+    @NotNull(message = "La fecha de inicio es obligatoria")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-    @Column(name = "fecha_inicio", nullable = false)
     private LocalDateTime fechaInicio;
 
-    @NotNull
+    @NotNull(message = "La fecha de fin es obligatoria")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-    @Column(name = "fecha_fin", nullable = false)
     private LocalDateTime fechaFin;
-    @NotBlank
-    @Column(nullable = false)
+
+    @NotBlank(message = "La categoría es obligatoria")
     private String categoria;
 
-    @NotNull
-    @Min(1)
-    @Column(name = "aforo_maximo", nullable = false)
+    @NotNull(message = "El aforo es obligatorio")
+    @Min(value = 1, message = "El aforo debe ser mayor que 0")
     private Integer aforoMaximo;
 
-    @NotNull
-    @DecimalMin("0.0")
-    @Column(nullable = false, precision = 10, scale = 2)
+    @NotNull(message = "El precio es obligatorio")
+    @DecimalMin(value = "0.0", message = "El precio no puede ser negativo")
+    @Digits(integer = 8, fraction = 2,
+            message = "El precio admite un máximo de dos decimales")
+    @Column(precision = 10, scale = 2)
     private BigDecimal precio;
 
-    @Column(name = "aire_libre", nullable = false)
     private boolean aireLibre;
 
-    @Column(name = "imagen_url")
+    @Pattern(regexp = "^$|^https?://[^\\s]+$",
+            message = "Introduce una URL de imagen válida")
     private String imagenUrl;
 
-    @NotNull
+    @NotNull(message = "El estado es obligatorio")
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private EstadoEvento estado = EstadoEvento.BORRADOR;
 
-    @Column(name = "fecha_creacion", nullable = false)
+    @Column(nullable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
-    @NotNull
+    @NotNull(message = "Debes seleccionar un lugar")
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "lugar_id", nullable = false)
+    @JoinColumn(nullable = false)
     private Lugar lugar;
 
-    @NotNull
+    @NotNull(message = "Debes seleccionar un organizador")
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "organizador_id", nullable = false)
+    @JoinColumn(nullable = false)
     private Organizador organizador;
 
     @PrePersist
     public void antesDeGuardar() {
+
         if (fechaCreacion == null) {
             fechaCreacion = LocalDateTime.now();
         }
     }
-
 }
