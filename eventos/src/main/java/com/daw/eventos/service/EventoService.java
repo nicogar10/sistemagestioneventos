@@ -12,6 +12,11 @@ import com.daw.eventos.repository.EventoRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
+import java.time.LocalDate;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 @Service
 @RequiredArgsConstructor
 public class EventoService {
@@ -30,8 +35,7 @@ public class EventoService {
 
     public Evento buscarPorId(Long id) {
         return eventoRepository.findById(id)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Evento no encontrado"));
+                .orElseThrow(() -> new EntityNotFoundException("Evento no encontrado"));
     }
 
     @Transactional
@@ -80,5 +84,38 @@ public class EventoService {
 
     public void eliminar(Long id) {
         eventoRepository.deleteById(id);
+    }
+
+    public Page<Evento> buscarEventos(
+            EstadoEvento estado,
+            String nombre,
+            String categoria,
+            Long lugarId,
+            Long organizadorId,
+            LocalDate desde,
+            LocalDate hasta,
+            Pageable pageable) {
+
+        if (nombre != null && nombre.isBlank()) {
+            nombre = null;
+        }
+
+        if (categoria != null && categoria.isBlank()) {
+            categoria = null;
+        }
+
+        return eventoRepository.buscarEventos(
+                estado,
+                nombre,
+                categoria,
+                lugarId,
+                organizadorId,
+                desde != null ? desde.atStartOfDay() : null,
+                hasta != null ? hasta.plusDays(1).atStartOfDay() : null,
+                pageable);
+    }
+
+    public List<String> listarCategorias() {
+        return eventoRepository.buscarCategorias();
     }
 }

@@ -1,14 +1,25 @@
 package com.daw.eventos.controller;
 
+import java.time.LocalDate;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
 
 import com.daw.eventos.model.Evento;
 import com.daw.eventos.model.EstadoEvento;
 import com.daw.eventos.service.EventoService;
+import com.daw.eventos.service.LugarService;
+import com.daw.eventos.service.OrganizadorService;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -19,12 +30,60 @@ import lombok.RequiredArgsConstructor;
 public class EventoController {
 
     private final EventoService eventoService;
+    private final LugarService lugarService;
+    private final OrganizadorService organizadorService;
 
     @GetMapping
-    public String catalogo(Model model) {
+    public String catalogo(
+            @RequestParam(required = false) String nombre,
+            @RequestParam(required = false) String categoria,
+            @RequestParam(required = false) Long lugarId,
+            @RequestParam(required = false) Long organizadorId,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @RequestParam(defaultValue = "fechaAsc") String orden,
+            @RequestParam(defaultValue = "0") int pagina,
+            Model model) {
 
-        model.addAttribute("eventos",
-                eventoService.listarPublicados());
+        Sort sort = switch (orden) {
+            case "fechaDesc" -> Sort.by("fechaInicio").descending();
+            case "precioAsc" -> Sort.by("precio").ascending();
+            case "precioDesc" -> Sort.by("precio").descending();
+            case "nombre" -> Sort.by("nombre").ascending();
+            default -> Sort.by("fechaInicio").ascending();
+        };
+
+        PageRequest pageable = PageRequest.of(
+            Math.max(pagina, 0), 6, sort.and(Sort.by("id"))
+        );
+
+        Page<Evento> eventos = eventoService.buscarEventos(
+            EstadoEvento.PUBLICADO,
+            nombre,
+            categoria,
+            lugarId,
+            organizadorId,
+            desde,
+            hasta,
+            pageable
+        );
+
+        model.addAttribute("eventos", eventos.getContent());
+        model.addAttribute("pagina", eventos);
+
+        model.addAttribute("categorias", eventoService.listarCategorias());
+        model.addAttribute("lugares", lugarService.listar());
+        model.addAttribute("organizadores", organizadorService.listar());
+
+        model.addAttribute("nombre", nombre);
+        model.addAttribute("categoria", categoria);
+        model.addAttribute("lugarId", lugarId);
+        model.addAttribute("organizadorId", organizadorId);
+        model.addAttribute("desde", desde);
+        model.addAttribute("hasta", hasta);
+        model.addAttribute("orden", orden);
 
         return "eventos/catalogo";
     }
@@ -36,7 +95,6 @@ public class EventoController {
 
         try {
             evento = eventoService.buscarPorId(id);
-
         } catch (EntityNotFoundException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
