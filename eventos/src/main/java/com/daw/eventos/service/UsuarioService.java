@@ -6,6 +6,10 @@ import org.springframework.web.util.HtmlUtils;
 
 import com.daw.eventos.model.Usuario;
 import com.daw.eventos.repository.UsuarioRepository;
+import com.daw.eventos.model.TipoToken;
+import org.springframework.beans.factory.annotation.Value;
+import java.time.Duration;
+import java.util.Optional;
 
 import jakarta.transaction.Transactional;
 
@@ -15,11 +19,15 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final TokenService tokenService;
+    private final String baseUrl;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, EmailService emailService) {
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, EmailService emailService, TokenService tokenService, @Value("${app.base-url}") String baseUrl) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+        this.tokenService = tokenService;
+        this.baseUrl = baseUrl;
     }
 
     @Transactional
@@ -38,6 +46,7 @@ public class UsuarioService {
 
         Usuario guardado = usuarioRepository.save(usuario);
         enviarBienvenida(guardado);
+        enviarConfirmacion(guardado);
         return guardado;
     }
 
@@ -46,6 +55,25 @@ public class UsuarioService {
         String html = "<h2>¡Bienvenido/a, " + nombre + "!</h2>"
                 + "<p>Tu cuenta en el Sistema de Gestión de Eventos se ha creado correctamente.</p>";
         emailService.enviar(usuario.getEmail(), "Bienvenido/a al Sistema de Gestión de Eventos", html);
+    }
+
+    private void enviarConfirmacion(Usuario usuario) {
+        String token = tokenService.crear(usuario, TipoToken.CONFIRMACION_EMAIL, Duration.ofHours(24));
+        String enlace = baseUrl + "/confirmar?token=" + token;
+        String html = "<p>Confirma tu cuenta pulsando el enlace (válido 24 horas):</p>"
+                + "<p><a href=\"" + enlace + "\">Confirmar mi cuenta</a></p>";
+        emailService.enviar(usuario.getEmail(), "Confirma tu cuenta", html);
+    }
+    
+    @Transactional
+    public boolean confirmarEmail(String token) {
+        Optional<Usuario> usuario = tokenService.consumir(token, TipoToken.CONFIRMACION_EMAIL);
+        if (usuario.isEmpty()) {
+            return false;
+        }
+        usuario.get().setEmailConfirmado(true);
+        usuarioRepository.save(usuario.get());
+        return true;
     }
 
 }

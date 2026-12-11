@@ -6,6 +6,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.daw.eventos.dto.RegistroDto;
 import com.daw.eventos.service.UsuarioService;
@@ -62,6 +63,12 @@ public class AuthController {
 
         return "redirect:/login?registrado";
 
+    }
+
+    @GetMapping("/confirmar")
+    public String confirmar(@RequestParam String token) {
+        boolean ok = usuarioService.confirmarEmail(token);
+        return ok ? "redirect:/login?confirmado" : "redirect:/login?tokenInvalido";
     }
 
 }
