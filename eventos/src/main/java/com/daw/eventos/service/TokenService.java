@@ -23,13 +23,15 @@ public class TokenService {
     private final SecureRandom random = new SecureRandom();
 
     public TokenService(TokenSeguridadRepository tokenRepository) {
-
         this.tokenRepository = tokenRepository;
-
     }
 
     @Transactional
     public String crear(Usuario usuario, TipoToken tipo, Duration validez) {
+        // los enlaces anteriores sin usar dejan de valer
+        for (TokenSeguridad antiguo : tokenRepository.findByUsuarioAndTipoAndUtilizadoFalse(usuario, tipo)) {
+            antiguo.setUtilizado(true);
+        }
 
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
@@ -43,41 +45,39 @@ public class TokenService {
         tokenRepository.save(t);
 
         return token;
-
     }
 
+    // solo comprueba, no gasta el token
+    @Transactional(readOnly = true)
+    public boolean esValido(String token, TipoToken tipo) {
+        return buscarValido(token, tipo).isPresent();
+    }
+
+    // si es válido lo marca como usado y devuelve su usuario
     @Transactional
     public Optional<Usuario> consumir(String token, TipoToken tipo) {
-
-        Optional<TokenSeguridad> encontrado = tokenRepository.findByTokenHash(hash(token));
-        if (encontrado.isEmpty()) {
+        Optional<TokenSeguridad> valido = buscarValido(token, tipo);
+        if (valido.isEmpty()) {
             return Optional.empty();
         }
-
-        TokenSeguridad t = encontrado.get();
-        if (t.getTipo() != tipo || t.isUtilizado()
-                || t.getFechaExpiracion().isBefore(LocalDateTime.now())) {
-            return Optional.empty();
-        }
-
+        TokenSeguridad t = valido.get();
         t.setUtilizado(true);
         return Optional.of(t.getUsuario());
+    }
 
+    private Optional<TokenSeguridad> buscarValido(String token, TipoToken tipo) {
+        return tokenRepository.findByTokenHash(hash(token))
+                .filter(t -> t.getTipo() == tipo)
+                .filter(t -> !t.isUtilizado())
+                .filter(t -> t.getFechaExpiracion().isAfter(LocalDateTime.now()));
     }
 
     private String hash(String token) {
-
         try {
-
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(md.digest(token.getBytes(StandardCharsets.UTF_8)));
-
         } catch (NoSuchAlgorithmException e) {
-
             throw new IllegalStateException(e);
-            
         }
-
     }
-
 }

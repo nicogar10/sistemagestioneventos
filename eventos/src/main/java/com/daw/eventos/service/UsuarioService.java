@@ -23,15 +23,18 @@ public class UsuarioService {
     private final String baseUrl;
 
     public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, EmailService emailService, TokenService tokenService, @Value("${app.base-url}") String baseUrl) {
+        
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
         this.tokenService = tokenService;
         this.baseUrl = baseUrl;
+
     }
 
     @Transactional
     public Usuario registrar(String nombre, String apellidos, String email, String password) {
+
         String emailLimpio = email.trim().toLowerCase();
 
         if (usuarioRepository.existsByEmail(emailLimpio)) {
@@ -48,32 +51,81 @@ public class UsuarioService {
         enviarBienvenida(guardado);
         enviarConfirmacion(guardado);
         return guardado;
+
     }
 
     private void enviarBienvenida(Usuario usuario) {
+
         String nombre = HtmlUtils.htmlEscape(usuario.getNombre());
         String html = "<h2>¡Bienvenido/a, " + nombre + "!</h2>"
                 + "<p>Tu cuenta en el Sistema de Gestión de Eventos se ha creado correctamente.</p>";
         emailService.enviar(usuario.getEmail(), "Bienvenido/a al Sistema de Gestión de Eventos", html);
+
     }
 
     private void enviarConfirmacion(Usuario usuario) {
+
         String token = tokenService.crear(usuario, TipoToken.CONFIRMACION_EMAIL, Duration.ofHours(24));
         String enlace = baseUrl + "/confirmar?token=" + token;
         String html = "<p>Confirma tu cuenta pulsando el enlace (válido 24 horas):</p>"
                 + "<p><a href=\"" + enlace + "\">Confirmar mi cuenta</a></p>";
         emailService.enviar(usuario.getEmail(), "Confirma tu cuenta", html);
+
     }
     
     @Transactional
     public boolean confirmarEmail(String token) {
+
         Optional<Usuario> usuario = tokenService.consumir(token, TipoToken.CONFIRMACION_EMAIL);
+
         if (usuario.isEmpty()) {
             return false;
         }
+
         usuario.get().setEmailConfirmado(true);
         usuarioRepository.save(usuario.get());
         return true;
+
+    }
+
+    @Transactional
+    public void solicitarRecuperacion(String email) {
+
+        Optional<Usuario> encontrado = usuarioRepository.findByEmail(email.trim().toLowerCase());
+
+        if (encontrado.isEmpty() || !encontrado.get().isActivo()) {
+            return;
+        }
+
+        Usuario usuario = encontrado.get();
+        String token = tokenService.crear(usuario, TipoToken.RESET_PASSWORD, Duration.ofHours(1));
+        String enlace = baseUrl + "/restablecer?token=" + token;
+        String html = "<p>Has pedido restablecer tu contraseña. El enlace es válido 1 hora:</p>"
+                + "<p><a href=\"" + enlace + "\">Restablecer contraseña</a></p>"
+                + "<p>Si no lo has pedido tú, ignora este correo.</p>";
+        emailService.enviar(usuario.getEmail(), "Restablecer contraseña", html);
+
+    }
+
+    public boolean tokenRecuperacionValido(String token) {
+
+        return tokenService.esValido(token, TipoToken.RESET_PASSWORD);
+
+    }
+
+    @Transactional
+    public boolean restablecerPassword(String token, String nuevaPassword) {
+
+        Optional<Usuario> usuario = tokenService.consumir(token, TipoToken.RESET_PASSWORD);
+
+        if (usuario.isEmpty() || !usuario.get().isActivo()) {
+            return false;
+        }
+
+        usuario.get().setPassword(passwordEncoder.encode(nuevaPassword));
+        usuarioRepository.save(usuario.get());
+        return true;
+        
     }
 
 }
