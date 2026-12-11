@@ -1,54 +1,82 @@
 package com.daw.eventos.security;
 
-import java.util.Collection;
-import java.util.List;
-
+import com.daw.eventos.model.Usuario;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 
-import com.daw.eventos.model.Usuario;
-
-public class UsuarioPrincipal implements UserDetails {
+public class UsuarioPrincipal implements UserDetails, OAuth2User {
 
     private final Long id;
     private final String email;
     private final String password;
     private final boolean activo;
     private final Collection<? extends GrantedAuthority> authorities;
+    private final Map<String, Object> attributes;
 
     public UsuarioPrincipal(Usuario usuario) {
+        this(usuario, Map.of());
+    }
+
+    public UsuarioPrincipal(Usuario usuario, Map<String, Object> attributes) {
         this.id = usuario.getId();
         this.email = usuario.getEmail();
         this.password = usuario.getPassword();
         this.activo = usuario.isActivo();
         this.authorities = List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().name()));
+        this.attributes = attributes;
     }
 
-    // el ID que necesitan tus compañeros
     public Long getId() {
+
         return id;
+
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
+
         return authorities;
+
     }
 
     @Override
     public String getPassword() {
+
         return password;
+
     }
 
-    // Spring llama a esto como "username"; usamos el email
     @Override
     public String getUsername() {
+
         return email;
+
     }
 
-    // si devuelve false, Spring bloquea el login
     @Override
     public boolean isEnabled() {
+
         return activo;
+
+    }
+
+    @Override
+    public Map<String, Object> getAttributes() {
+        
+        return attributes;
+
+    }
+
+    // en OAuth2 el "name" es el ID interno, no el email
+    @Override
+    public String getName() {
+        
+        return String.valueOf(id);
+
     }
 }

@@ -128,4 +128,56 @@ public class UsuarioService {
         
     }
 
+    @Transactional
+    public Usuario procesarOAuth(String proveedor, String idProveedor, String email, boolean emailVerificado, String nombre, String apellidos, String foto) {
+
+        // 1. ya había entrado antes con este proveedor
+        Optional<Usuario> existente = proveedor.equals("google")
+                ? usuarioRepository.findByGoogleId(idProveedor)
+                : usuarioRepository.findByGithubId(idProveedor);
+        if (existente.isPresent()) {
+            return existente.get();
+        }
+
+        // sin email verificado no se crea ni se vincula nada
+        if (email == null || !emailVerificado) {
+            throw new IllegalArgumentException("email_no_verificado");
+        }
+        String emailLimpio = email.trim().toLowerCase();
+
+        // 2. ya hay una cuenta con ese email: se vincula
+        Optional<Usuario> porEmail = usuarioRepository.findByEmail(emailLimpio);
+        if (porEmail.isPresent()) {
+            Usuario u = porEmail.get();
+            asignarProveedor(u, proveedor, idProveedor);
+            if (!u.isEmailConfirmado()) {
+                // quien creó esa cuenta nunca demostró ser dueño del email, así que se anula su contraseña
+                u.setEmailConfirmado(true);
+                u.setPassword(null);
+            }
+            return usuarioRepository.save(u);
+        }
+
+        // 3. cuenta nueva
+        Usuario u = new Usuario();
+        u.setEmail(emailLimpio);
+        u.setNombre(nombre == null || nombre.isBlank() ? "Usuario" : nombre);
+        u.setApellidos(apellidos == null ? "" : apellidos);
+        u.setFotoUrl(foto);
+        u.setEmailConfirmado(true);
+        asignarProveedor(u, proveedor, idProveedor);
+
+        Usuario guardado = usuarioRepository.save(u);
+        enviarBienvenida(guardado);
+        return guardado;
+    }
+
+    private void asignarProveedor(Usuario u, String proveedor, String id) {
+        if (proveedor.equals("google")) {
+            u.setGoogleId(id);
+        } else {
+            u.setGithubId(id);
+        }
+    }
+
 }
