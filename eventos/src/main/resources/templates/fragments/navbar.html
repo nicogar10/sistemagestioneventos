@@ -1,0 +1,28 @@
+<nav th:fragment="navbar" xmlns:th="http://www.thymeleaf.org"
+     class="navbar navbar-expand-lg bg-body-tertiary">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">Eventos</a>
+        <ul class="navbar-nav ms-auto align-items-center">
+
+            <li class="nav-item" th:if="${esAdmin}">
+                <a class="nav-link" th:href="@{/admin}">Administración</a>
+            </li>
+
+            <li class="nav-item" th:if="${usuarioNombre == null}">
+                <a class="nav-link" th:href="@{/login}">Iniciar sesión</a>
+            </li>
+            <li class="nav-item" th:if="${usuarioNombre == null}">
+                <a class="nav-link" th:href="@{/registro}">Registrarse</a>
+            </li>
+
+            <li class="nav-item" th:if="${usuarioNombre != null}">
+                <span class="navbar-text me-3" th:text="${usuarioNombre}">Nombre</span>
+            </li>
+            <li class="nav-item" th:if="${usuarioNombre != null}">
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
+                </form>
+            </li>
+        </ul>
+    </div>
+</nav>

@@ -22,8 +22,7 @@ public class SecurityConfig {
                                            CustomOAuth2UserService oauth2UserService) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/login", "/registro", "/confirmar", "/recuperar", "/restablecer",
-                        "/css/**", "/js/**", "/img/**").permitAll()
+                .requestMatchers("/", "/login", "/registro", "/confirmar", "/recuperar", "/restablecer", "/error", "/css/**", "/js/**", "/img/**").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .formLogin(form -> form
