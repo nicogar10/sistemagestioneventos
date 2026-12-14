@@ -30,6 +30,9 @@
             No se pudo iniciar sesión con Google o GitHub. Puede que la cuenta esté desactivada
             o que el email no esté verificado.
         </div>
+        <div class="alert alert-warning" th:if="${param.desactivada}">
+            Tu cuenta ha sido desactivada. Contacta con un administrador.
+        </div>
     
         <form th:action="@{/login}" method="post">
             <div class="mb-3">

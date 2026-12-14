@@ -6,7 +6,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
+import com.daw.eventos.repository.UsuarioRepository;
+import com.daw.eventos.security.CuentaActivaFilter;
 import com.daw.eventos.security.CustomOAuth2UserService;
 
 @Configuration
@@ -19,8 +22,10 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http,
-                                           CustomOAuth2UserService oauth2UserService) throws Exception {
+                                           CustomOAuth2UserService oauth2UserService,
+                                           UsuarioRepository usuarioRepository) throws Exception {
         http
+            .addFilterBefore(new CuentaActivaFilter(usuarioRepository), AuthorizationFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/login", "/registro", "/confirmar", "/recuperar", "/restablecer", "/error", "/css/**", "/js/**", "/img/**").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
