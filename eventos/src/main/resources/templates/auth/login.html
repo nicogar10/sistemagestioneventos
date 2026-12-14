@@ -33,7 +33,10 @@
         <div class="alert alert-warning" th:if="${param.desactivada}">
             Tu cuenta ha sido desactivada. Contacta con un administrador.
         </div>
-    
+        <div class="alert alert-danger" th:if="${param.error}">
+            Email o contraseña incorrectos, cuenta desactivada o email sin confirmar (revisa tu correo).
+        </div>
+        
         <form th:action="@{/login}" method="post">
             <div class="mb-3">
                 <label for="email" class="form-label">Email</label>

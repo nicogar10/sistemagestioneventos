@@ -123,6 +123,7 @@ public class UsuarioService {
         }
 
         usuario.get().setPassword(passwordEncoder.encode(nuevaPassword));
+        usuario.get().setEmailConfirmado(true); 
         usuarioRepository.save(usuario.get());
         return true;
         

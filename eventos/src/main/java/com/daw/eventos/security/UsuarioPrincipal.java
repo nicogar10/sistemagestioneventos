@@ -26,7 +26,7 @@ public class UsuarioPrincipal implements UserDetails, OAuth2User {
         this.id = usuario.getId();
         this.email = usuario.getEmail();
         this.password = usuario.getPassword();
-        this.activo = usuario.isActivo();
+        this.activo = usuario.isActivo() && usuario.isEmailConfirmado();
         this.authorities = List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().name()));
         this.attributes = attributes;
     }
