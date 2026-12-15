@@ -3,6 +3,8 @@ package com.daw.eventos.service;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -118,6 +120,16 @@ public class InscripcionService {
     public Ticket obtenerTicketPropio(Long ticketId, Long usuarioId) {
         return ticketRepository.findByIdAndAsistenteUsuarioId(ticketId, usuarioId)
                 .orElseThrow(() -> new InscripcionException("Ticket no encontrado."));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Ticket> ticketsDelUsuario(Long usuarioId, Pageable pageable) {
+        return ticketRepository.findByAsistenteUsuarioId(usuarioId, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Asistente> inscripcionesDelUsuario(Long usuarioId, Pageable pageable) {
+        return asistenteRepository.findByUsuarioId(usuarioId, pageable);
     }
 
     /** Un ticket es válido si la inscripción está confirmada, el evento publicado y no ha empezado. */
