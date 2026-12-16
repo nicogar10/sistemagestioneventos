@@ -41,7 +41,7 @@ public class PerfilController {
         form.setApellidos(usuario.getApellidos());
         model.addAttribute("usuario", usuario);
         model.addAttribute("perfilForm", form);
-        return "perfil";
+        return "usuario/perfil";
     }
 
     @PostMapping("/datos")
@@ -53,7 +53,7 @@ public class PerfilController {
         }
         if (resultado.hasErrors()) {
             model.addAttribute("usuario", perfilService.obtener(principal.getId()));
-            return "perfil";
+            return "usuario/perfil";
         }
         try {
             perfilService.actualizarDatos(principal.getId(), form);

@@ -37,7 +37,7 @@ public class DashboardController {
         }
         model.addAttribute("usuario", perfilService.obtener(principal.getId()));
         model.addAttribute("resumen", dashboardService.resumen(principal.getId()));
-        return "dashboard";
+        return "usuario/dashboard";
     }
 
     @PostMapping("/dashboard/resumen")

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<!-- Uso en eventos/detalle.html:
+     <div th:replace="~{usuario/inscripcion-boton :: boton(${evento.id})}"></div> -->
+<div th:fragment="boton(eventoId)" class="my-3">
+
+    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div sec:authorize="isAuthenticated()"
+         th:with="inscrito=${@inscripcionService.estaInscrito(#authentication.principal.id, eventoId)}">
+        <form th:unless="${inscrito}" th:action="@{/eventos/{id}/inscribir(id=${eventoId})}" method="post">
+            <button type="submit" class="btn btn-primary">Inscribirme</button>
+        </form>
+        <form th:if="${inscrito}" th:action="@{/eventos/{id}/cancelar(id=${eventoId})}" method="post"
+              onsubmit="return confirm('¿Seguro que quieres cancelar tu inscripción?');">
+            <button type="submit" class="btn btn-outline-danger">Cancelar inscripción</button>
+        </form>
+    </div>
+
+    <a sec:authorize="!isAuthenticated()" class="btn btn-outline-primary" th:href="@{/login}">
+        Inicia sesión para inscribirte
+    </a>
+</div>
+</body>
+</html>

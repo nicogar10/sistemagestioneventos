@@ -87,7 +87,7 @@ public class InscripcionController {
                 Sort.by(Sort.Direction.DESC, "fechaInscripcion"));
         Page<Asistente> resultado = inscripcionService.inscripcionesDelUsuario(principal.getId(), pageable);
         model.addAttribute("page", resultado);
-        return "mis-inscripciones";
+        return "usuario/inscripciones";
     }
 
     @GetMapping("/mis-tickets")
@@ -103,7 +103,7 @@ public class InscripcionController {
         resultado.forEach(t -> validez.put(t.getId(), inscripcionService.ticketValido(t)));
         model.addAttribute("page", resultado);
         model.addAttribute("validez", validez);
-        return "mis-tickets";
+        return "usuario/tickets";
     }
 
     @GetMapping("/mis-tickets/{id}")
@@ -118,7 +118,7 @@ public class InscripcionController {
             model.addAttribute("ticket", ticket);
             model.addAttribute("valido", inscripcionService.ticketValido(ticket));
             model.addAttribute("usuario", perfilService.obtener(principal.getId()));
-            return "ticket-detalle";
+            return "usuario/ticket-detalle";
         } catch (InscripcionException | PerfilException e) {
             ra.addFlashAttribute("error", e.getMessage());
             return "redirect:/mis-tickets";
