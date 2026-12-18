@@ -1,11 +1,18 @@
 package com.daw.eventos.service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.daw.eventos.dto.FilaAuditoria;
+import com.daw.eventos.dto.FiltroAuditoria;
 import com.daw.eventos.model.Auditoria;
 import com.daw.eventos.model.TipoAccion;
 import com.daw.eventos.model.Usuario;
@@ -28,6 +35,37 @@ public class AuditoriaService {
     public void registrar(TipoAccion accion, String entidad, Long entidadId, String descripcion) {
         Usuario actor = obtenerActor();
         auditoriaRepository.save(new Auditoria(actor, accion, entidad, entidadId, descripcion));
+    }
+
+    // Al pasar de página, los registros creados después de abrir la lista quedan fuera.
+    @Transactional(readOnly = true)
+    public long obtenerCorte(Long corte) {
+        long ultimo = auditoriaRepository.ultimoId();
+        return corte == null || corte < 0 ? ultimo : Math.min(corte, ultimo);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<FilaAuditoria> buscar(FiltroAuditoria filtro, long corte, int pagina) {
+        Sort orden = Sort.by("fechaHora", "id");
+        if (!"asc".equals(filtro.getOrden())) {
+            orden = orden.descending();
+        }
+        int tamano = 10;
+        int numero = (pagina < 0 || pagina > Integer.MAX_VALUE / tamano) ? 0 : pagina;
+        PageRequest solicitud = PageRequest.of(numero, tamano, orden);
+
+        // El límite superior excluye la medianoche siguiente e incluye todo el último día.
+        LocalDateTime desde = filtro.getDesde() == null ? null : filtro.getDesde().atStartOfDay();
+        LocalDate hasta = filtro.getHasta();
+        LocalDateTime fin = hasta == null || hasta.equals(LocalDate.of(9999, 12, 31))
+                ? null : hasta.plusDays(1).atStartOfDay();
+        String actor = filtro.getActor() == null ? "" : filtro.getActor().strip();
+        Page<FilaAuditoria> filas = auditoriaRepository.buscar(actor, filtro.getAccion(), desde, fin, corte, solicitud);
+        if (numero > 0 && filas.isEmpty()) {
+            int ultima = Math.max(0, filas.getTotalPages() - 1);
+            filas = auditoriaRepository.buscar(actor, filtro.getAccion(), desde, fin, corte, solicitud.withPage(ultima));
+        }
+        return filas;
     }
 
     private Usuario obtenerActor() {

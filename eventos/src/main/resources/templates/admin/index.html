@@ -10,9 +10,12 @@
 <body>
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 <main class="container panel">
-    <header>
-        <p class="seccion">Administración</p>
-        <h1>Usuarios <span class="total" th:text="${usuarios.totalElements}">0</span></h1>
+    <header class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+        <div>
+            <p class="seccion">Administración</p>
+            <h1>Usuarios <span class="total" th:text="${usuarios.totalElements}">0</span></h1>
+        </div>
+        <a class="btn btn-outline-primary mb-3" th:href="@{/admin/auditoria}">Ver auditoría</a>
     </header>
     <p th:if="${exito}" class="alert alert-success" role="status" th:text="${exito}"></p>
     <p th:if="${aviso}" class="alert alert-warning" role="alert" th:text="${aviso}"></p>
