@@ -52,8 +52,22 @@
         <div class="controles">
             <button type="submit" class="btn btn-primary">Buscar</button>
             <a class="btn btn-outline-secondary" th:href="@{/admin/auditoria}">Limpiar filtros</a>
+            <button type="submit" form="exportarCsv" class="btn btn-outline-success ms-auto"
+                    th:if="${registros != null and !registros.empty}"
+                    th:text="|Exportar CSV (${registros.totalElements})|">Exportar CSV</button>
         </div>
         <p th:if="${errorFiltros}" class="alert alert-warning mb-0" role="alert" th:text="${errorFiltros}"></p>
+    </form>
+    <!-- El botón envía la última búsqueda aplicada, aunque se hayan editado los campos. -->
+    <form id="exportarCsv" method="post" th:action="@{/admin/auditoria/exportar}"
+          th:if="${registros != null and !registros.empty}"
+          onsubmit="return window.confirm('¿Descargar todos los resultados de la última búsqueda en CSV?')">
+        <input type="hidden" name="actor" th:value="${filtro.actor}">
+        <input type="hidden" name="accion" th:if="${filtro.accion != null}" th:value="${filtro.accion}">
+        <input type="hidden" name="desde" th:if="${filtro.desde != null}" th:value="${filtro.desde}">
+        <input type="hidden" name="hasta" th:if="${filtro.hasta != null}" th:value="${filtro.hasta}">
+        <input type="hidden" name="orden" th:value="${filtro.orden}">
+        <input type="hidden" name="corte" th:value="${corte}">
     </form>
     <section th:if="${registros != null}" class="listado historial" aria-label="Historial de operaciones">
         <p th:if="${registros.empty}" class="vacio">No hay operaciones que coincidan con la búsqueda.</p>
