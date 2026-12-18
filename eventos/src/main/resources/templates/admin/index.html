@@ -14,6 +14,8 @@
         <p class="seccion">Administración</p>
         <h1>Usuarios <span class="total" th:text="${usuarios.totalElements}">0</span></h1>
     </header>
+    <p th:if="${exito}" class="alert alert-success" role="status" th:text="${exito}"></p>
+    <p th:if="${aviso}" class="alert alert-warning" role="alert" th:text="${aviso}"></p>
     <div class="listado">
         <p class="vacio" th:if="${usuarios.empty}">Todavía no hay usuarios registrados.</p>
         <table th:unless="${usuarios.empty}" class="table align-middle mb-0" aria-label="Cuentas registradas">
@@ -23,6 +25,7 @@
                 <th scope="col">Rol</th>
                 <th scope="col">Cuenta</th>
                 <th scope="col">Confirmación de correo</th>
+                <th scope="col" class="accion">Acción</th>
             </tr>
             </thead>
             <tbody>
@@ -37,6 +40,21 @@
                           th:text="${fila.activo ? 'Activa' : 'Desactivada'}"></span>
                 </td>
                 <td data-campo="Correo" th:text="${fila.emailConfirmado ? 'Confirmado' : 'Pendiente'}"></td>
+                <td data-campo="Acción" class="accion">
+                    <span th:if="${fila.id == usuarioActualId}" class="propia">Tu cuenta</span>
+                    <form th:unless="${fila.id == usuarioActualId}" method="post"
+                          th:with="accion=${fila.activo ? 'desactivar' : 'activar'}"
+                          th:action="@{/admin/usuarios/{id}/{accion}(id=${fila.id},accion=${accion})}"
+                          th:attr="data-pregunta=|¿Quieres ${accion} la cuenta de ${fila.nombreCompleto} (${fila.email})?|"
+                          onsubmit="return window.confirm(this.dataset.pregunta)">
+                        <input type="hidden" name="pagina" th:value="${usuarios.number}">
+                        <button type="submit" class="btn btn-sm"
+                                th:classappend="${fila.activo ? 'btn-outline-danger' : 'btn-outline-success'}"
+                                th:text="${fila.activo ? 'Desactivar' : 'Activar'}"
+                                th:attr="aria-label=|${fila.activo ? 'Desactivar' : 'Activar'} cuenta de ${fila.nombreCompleto}|">
+                        </button>
+                    </form>
+                </td>
             </tr>
             </tbody>
         </table>

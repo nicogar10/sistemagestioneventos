@@ -7,7 +7,11 @@ body { background:#f4f7fa; color:#162c45; font-family:system-ui,sans-serif; marg
 .listado table { width:100%; table-layout:fixed; border-collapse:collapse; text-align:left; }
 .listado tr > * { padding:1rem 1.25rem; color:#243c57; border-color:#e6ecf2; overflow-wrap:anywhere; }
 .listado thead th { background:#edf2f7; font-size:.85rem; }
-.listado tr > :first-child { width:38%; }
+.listado tr > :first-child { width:32%; }
+.listado .accion { text-align:right; width:15%; }
+.accion form { margin:0; }
+.accion button { min-width:6.25rem; font-weight:600; }
+.propia { font-size:.9rem; font-weight:600; color:#435f84; }
 .listado tbody tr:last-child > * { border-bottom:0; }
 .nombre, .correo { display:block; }
 .nombre { font-weight:650; }
@@ -20,7 +24,7 @@ body { background:#f4f7fa; color:#162c45; font-family:system-ui,sans-serif; marg
 .enlaces a { color:#19498c; font-weight:600; padding:.42rem .75rem; border:1px solid #bfcede; border-radius:.55rem; text-decoration:none; }
 .enlaces a:hover, .enlaces a:focus-visible { background:#e9f2ff; }
 .vacio { margin:0; padding:2rem; }
-@media (max-width: 800px) {
+@media (max-width: 960px) {
     .panel { padding-inline:1rem; box-sizing:border-box; }
     .listado thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
     .listado table, .listado tbody, .listado tbody tr { display:block; }
