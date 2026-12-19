@@ -25,25 +25,21 @@
 
 ## 1. Qué incluye mi módulo
 
-| Funcionalidad | Estado |
-|---|---|
-| Entidad `Usuario` y gestión de roles (`ADMIN`, `USER`) | Hecho |
-| Registro de usuarios | Hecho |
-| Inicio y cierre de sesión tradicional | Hecho |
-| Configuración de Spring Security | Hecho |
-| Autenticación OAuth2 con Google | Hecho |
-| Autenticación OAuth2 con GitHub | Hecho |
-| Permisos para administradores, usuarios registrados e invitados | Hecho |
-| Mostrar y ocultar elementos de la interfaz según permisos | Hecho |
-| Información del usuario autenticado en la barra de navegación | Hecho |
-| Impedir el acceso a cuentas desactivadas (formulario y OAuth2) | Hecho |
-| Servicio de email reutilizable (`EmailService`) con MailJet | Hecho |
-| Correo de bienvenida | Hecho |
-| Correo y flujo de confirmación de cuenta | Hecho |
-| Recuperación de contraseña por correo (endpoint, formulario y tokens) | Hecho |
-| Datos de prueba (25 usuarios y 20 tokens) | Hecho |
-
----
+- Entidad `Usuario` y gestión de roles (`ADMIN`, `USER`)
+- Registro de usuarios
+- Inicio y cierre de sesión tradicional
+- Configuración de Spring Security
+- Autenticación OAuth2 con Google
+- Autenticación OAuth2 con GitHub
+- Permisos para administradores, usuarios registrados e invitados
+- Mostrar y ocultar elementos de la interfaz según permisos
+- Información del usuario autenticado en la barra de navegación
+- Bloqueo del acceso a cuentas desactivadas (formulario y OAuth2)
+- Servicio de email reutilizable (`EmailService`) con MailJet
+- Correo de bienvenida
+- Correo y flujo de confirmación de cuenta
+- Recuperación de contraseña por correo (endpoint, formulario y tokens)
+- Datos de prueba (25 usuarios y 20 tokens)
 
 ## 2. Estructura de archivos
 
@@ -490,7 +486,7 @@ Casos especiales para probar:
 | Login correcto, login con contraseña incorrecta y logout | OK |
 | La contraseña se guarda como hash BCrypt | OK |
 | `usuario01` (USER) en `/admin` | **403** (acceso denegado) |
-| `admin` en `/admin` | Pasa la seguridad (404 hasta que exista la página) |
+| `admin` en `/admin` | Pasa la seguridad |
 | `usuario20` (desactivado) por formulario | No entra |
 | `usuario10` (solo Google) por formulario | No entra |
 | Correo de bienvenida | OK |
@@ -506,8 +502,6 @@ Casos especiales para probar:
 ---
 
 ## 11. Decisiones de diseño y seguridad
-
-Puntos útiles para explicar en la defensa:
 
 - **Contraseñas con BCrypt:** se guarda un hash con sal; nunca se descifra, solo se compara.
 - **Tokens guardados como hash**, de un solo uso y con caducidad.
