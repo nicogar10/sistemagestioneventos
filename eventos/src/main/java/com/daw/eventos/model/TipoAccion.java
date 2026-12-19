@@ -1,0 +1,8 @@
+package com.daw.eventos.model;
+
+public enum TipoAccion {
+    CREAR, MODIFICAR, ELIMINAR, CONSULTAR,
+    LOGIN, LOGIN_FALLIDO, LOGOUT, REGISTRO,
+    ACTIVAR, DESACTIVAR, INSCRIBIR, CANCELAR,
+    EXPORTAR, ENVIAR_EMAIL
+}

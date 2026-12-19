@@ -8,7 +8,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import com.daw.eventos.model.Lugar;
+import com.daw.eventos.model.TipoAccion;
 import com.daw.eventos.service.LugarService;
+import com.daw.eventos.service.AuditoriaService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ import jakarta.persistence.EntityNotFoundException;
 public class LugarCrudController {
 
     private final LugarService lugarService;
+    private final AuditoriaService auditoriaService;
 
     @GetMapping
     public String listar(
@@ -56,6 +59,13 @@ public class LugarCrudController {
         model.addAttribute("provincia", provincia);
         model.addAttribute("orden", orden);
 
+        // Auditoria de la consulta del listado
+        auditoriaService.registrar(
+                TipoAccion.CONSULTAR,
+                "Lugar",
+                null,
+                "Consulta del listado administrativo de lugares.");
+
         return "lugares/listado";
     }
 
@@ -72,6 +82,13 @@ public class LugarCrudController {
 
         model.addAttribute("lugar",
                 lugarService.buscarPorId(id));
+
+        // Auditoria de la consulta para editar
+        auditoriaService.registrar(
+                TipoAccion.CONSULTAR,
+                "Lugar",
+                id,
+                "Consulta del formulario de edición de un lugar.");
 
         return "lugares/formulario";
     }

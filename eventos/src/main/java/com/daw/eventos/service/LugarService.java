@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.daw.eventos.model.Lugar;
+import com.daw.eventos.model.TipoAccion;
 import com.daw.eventos.repository.LugarRepository;
 import com.daw.eventos.repository.EventoRepository;
 
@@ -20,6 +21,7 @@ public class LugarService {
 
     private final LugarRepository lugarRepository;
     private final EventoRepository eventoRepository;
+    private final AuditoriaService auditoriaService;
 
     public List<Lugar> listar() {
 
@@ -68,12 +70,33 @@ public class LugarService {
             }
         }
 
-        return lugarRepository.save(lugar);
+        // Guardamos el lugar y registramos la operacion
+        boolean nuevo = lugar.getId() == null;
+
+        Lugar guardado = lugarRepository.save(lugar);
+
+        auditoriaService.registrar(
+                nuevo ? TipoAccion.CREAR : TipoAccion.MODIFICAR,
+                "Lugar",
+                guardado.getId(),
+                nuevo ? "Lugar creado." : "Lugar modificado.");
+
+        return guardado;
     }
 
+    @Transactional
     public void eliminar(Long id) {
 
+        // Comprobamos que el lugar existe
+        buscarPorId(id);
+
         lugarRepository.deleteById(id);
+
+        auditoriaService.registrar(
+                TipoAccion.ELIMINAR,
+                "Lugar",
+                id,
+                "Lugar eliminado.");
     }
 
     public Page<Lugar> buscarLugares(

@@ -1,25 +1,22 @@
 package com.daw.eventos.service;
 
 import java.util.List;
+import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import com.daw.eventos.model.Evento;
 import com.daw.eventos.model.Lugar;
 import com.daw.eventos.model.Organizador;
 import com.daw.eventos.model.EstadoEvento;
+import com.daw.eventos.model.TipoAccion;
 import com.daw.eventos.repository.EventoRepository;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-
-import java.time.LocalDate;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-
-
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +25,7 @@ public class EventoService {
     private final EventoRepository eventoRepository;
     private final LugarService lugarService;
     private final OrganizadorService organizadorService;
+    private final AuditoriaService auditoriaService;
 
     public List<Evento> listar() {
         return eventoRepository.findAll();
@@ -39,7 +37,8 @@ public class EventoService {
 
     public Evento buscarPorId(Long id) {
         return eventoRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Evento no encontrado"));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Evento no encontrado"));
     }
 
     @Transactional
@@ -112,11 +111,33 @@ public class EventoService {
             evento.setFechaCreacion(null);
         }
 
-        return eventoRepository.save(evento);
+        // Guardamos el evento y registramos la operacion
+        boolean nuevo = evento.getId() == null;
+
+        Evento guardado = eventoRepository.save(evento);
+
+        auditoriaService.registrar(
+                nuevo ? TipoAccion.CREAR : TipoAccion.MODIFICAR,
+                "Evento",
+                guardado.getId(),
+                nuevo ? "Evento creado." : "Evento modificado.");
+
+        return guardado;
     }
 
+    @Transactional
     public void eliminar(Long id) {
+
+        // Comprobamos que el evento existe
+        buscarPorId(id);
+
         eventoRepository.deleteById(id);
+
+        auditoriaService.registrar(
+                TipoAccion.ELIMINAR,
+                "Evento",
+                id,
+                "Evento eliminado.");
     }
 
     public Page<Evento> buscarEventos(

@@ -9,9 +9,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import com.daw.eventos.model.Evento;
 import com.daw.eventos.model.EstadoEvento;
+import com.daw.eventos.model.TipoAccion;
 import com.daw.eventos.service.EventoService;
 import com.daw.eventos.service.LugarService;
 import com.daw.eventos.service.OrganizadorService;
+import com.daw.eventos.service.AuditoriaService;
 
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
@@ -31,6 +33,7 @@ public class EventoCrudController {
     private final EventoService eventoService;
     private final LugarService lugarService;
     private final OrganizadorService organizadorService;
+    private final AuditoriaService auditoriaService;
 
     @GetMapping
     public String listar(
@@ -77,6 +80,13 @@ public class EventoCrudController {
         model.addAttribute("hasta", hasta);
         model.addAttribute("orden", orden);
 
+        // Auditoria de la consulta del listado
+        auditoriaService.registrar(
+                TipoAccion.CONSULTAR,
+                "Evento",
+                null,
+                "Consulta del listado administrativo de eventos.");
+
         return "eventos/listado";
     }
 
@@ -91,9 +101,17 @@ public class EventoCrudController {
 
     @GetMapping("/editar/{id}")
     public String editar(@PathVariable Long id, Model model) {
+
         model.addAttribute("evento", eventoService.buscarPorId(id));
 
         cargarDatos(model);
+
+        // Auditoria de la consulta para editar
+        auditoriaService.registrar(
+                TipoAccion.CONSULTAR,
+                "Evento",
+                id,
+                "Consulta del formulario de edición de un evento.");
 
         return "eventos/formulario";
     }

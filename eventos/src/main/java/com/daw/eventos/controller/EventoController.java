@@ -17,16 +17,16 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.daw.eventos.model.Evento;
 import com.daw.eventos.model.EstadoEvento;
+import com.daw.eventos.model.TipoAccion;
 import com.daw.eventos.service.EventoService;
 import com.daw.eventos.service.LugarService;
 import com.daw.eventos.service.OrganizadorService;
+import com.daw.eventos.service.OpenMeteoService;
+import com.daw.eventos.service.GoogleMapsService;
+import com.daw.eventos.service.AuditoriaService;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-
-import com.daw.eventos.service.OpenMeteoService;
-
-import com.daw.eventos.service.GoogleMapsService;
 
 @Controller
 @RequestMapping("/eventos")
@@ -38,6 +38,7 @@ public class EventoController {
     private final OrganizadorService organizadorService;
     private final OpenMeteoService openMeteoService;
     private final GoogleMapsService googleMapsService;
+    private final AuditoriaService auditoriaService;
 
     @GetMapping
     public String catalogo(
@@ -87,6 +88,13 @@ public class EventoController {
         model.addAttribute("hasta", hasta);
         model.addAttribute("orden", orden);
 
+        // Auditoria de la consulta del catalogo
+        auditoriaService.registrar(
+                TipoAccion.CONSULTAR,
+                "Evento",
+                null,
+                "Consulta del catálogo público de eventos.");
+
         return "eventos/catalogo";
     }
 
@@ -117,7 +125,13 @@ public class EventoController {
         model.addAttribute("mapaUrl",
                 googleMapsService.generarMapa(evento.getLugar()));
 
+        // Auditoria de la consulta del detalle
+        auditoriaService.registrar(
+                TipoAccion.CONSULTAR,
+                "Evento",
+                evento.getId(),
+                "Consulta del detalle de un evento.");
+
         return "eventos/detalle";
     }
-
 }
