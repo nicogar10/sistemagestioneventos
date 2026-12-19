@@ -1,0 +1,33 @@
+.filtros {
+    display:grid;
+    grid-template-columns:1.35fr 1.15fr 1fr 1fr 1fr;
+    gap:1rem;
+    padding:1.25rem;
+    margin-bottom:1.5rem;
+    background:white;
+    border:1px solid #d6e0ea;
+    border-radius:1rem;
+}
+.filtros > div, .filtros input { min-width:0; }
+.filtros label { display:block; font-size:.9rem; font-weight:600; margin-bottom:.35rem; }
+.filtros .controles, .filtros .alert { grid-column:1 / -1; }
+.controles { display:flex; gap:.75rem; flex-wrap:wrap; }
+.historial tr > * { padding:1rem; }
+.historial .estado { color:#224e89; background:#e9f2ff; font-size:.78rem; }
+.nota { font-size:.91rem; margin-top:.8rem; color:#526680; }
+@media (min-width:961px) {
+    .historial tr > :first-child { width:16%; }
+    .historial tr > :nth-child(2) { width:19%; }
+    .historial tr > :nth-child(3) { width:17%; }
+    .historial tr > :nth-child(4) { width:15%; }
+}
+@media (max-width:1060px) {
+    .filtros { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:960px) {
+    .historial tbody tr td { gap:1rem; text-align:right; }
+    .historial td::before { flex-shrink:0; }
+}
+@media (max-width:520px) {
+    .filtros { grid-template-columns:1fr; }
+}
