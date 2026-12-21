@@ -1,0 +1,132 @@
+/* Estilos exclusivos del panel personal y del perfil. */
+.personal {
+    --azul: #2459c4;
+    --tinta: #152b46;
+    --gris: #536780;
+    --linea: #dce5ef;
+    min-height: 100vh;
+    background: #f4f8fb;
+    color: var(--tinta);
+}
+.personal .navbar { background: white !important; border-bottom: 1px solid var(--linea); }
+.personal .navbar-brand { font-weight: 720; color: var(--tinta); }
+.personal .nav-link { font-size: .94rem; color: #35506c; }
+.personal .nav-link:hover { color: var(--azul); }
+.personal .navbar-text { font-size: .92rem; }
+.zona {
+    width: min(1110px, 92%);
+    margin: clamp(1.7rem, 4vw, 3.75rem) auto;
+    overflow-wrap: anywhere;
+}
+.zona h1, .zona h2, .zona p, .zona ul { margin: 0; }
+.zona h1 { font-size: clamp(1.9rem, 4vw, 2.45rem); letter-spacing: -.045em; font-weight: 750; }
+.zona h2 { font-size: 1.15rem; letter-spacing: -.025em; font-weight: 700; }
+.zona .etiqueta { font-size: .77rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; color: #496785; margin-bottom: .2rem; }
+.zona a:not(.btn) { color: var(--azul); text-decoration: none; font-weight: 600; }
+.zona a:not(.btn):hover { text-decoration: underline; }
+.zona :focus-visible { outline: 3px solid #185dc3; outline-offset: 3px; }
+.zona .btn { border-radius: .6rem; padding: .65rem 1rem; font-size: .92rem; font-weight: 600; }
+.zona .btn-primary { background: var(--azul); border-color: var(--azul); }
+.zona .btn-outline-primary { background: white; border-color: #b7cce9; color: var(--azul); }
+.zona .btn:hover { color: white; background: #174499; border-color: #174499; }
+.cabecera, .identidad, .titulo, .cita, .movimiento, .correo, .correo form, .cifras .bloque {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+.cabecera, .titulo, .correo { flex-wrap: wrap; justify-content: space-between; }
+.cabecera { margin-bottom: 1.8rem; }
+.retrato {
+    display: grid;
+    place-items: center;
+    background: #dfebff;
+    border-radius: 50%;
+    width: 4.4rem;
+    height: 4.4rem;
+    flex-shrink: 0;
+    font-size: 1.8rem;
+    color: var(--azul);
+    font-weight: 650;
+    overflow: hidden;
+    border: 3px solid white;
+    box-shadow: 0 0 0 1px var(--linea);
+}
+.retrato img { object-fit: cover; width: 100%; height: 100%; min-height: 0; min-width: 0; }
+.cifras, .columnas { display: grid; gap: 1.15rem; margin-bottom: 1.15rem; }
+.cifras { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.columnas { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.bloque {
+    padding: clamp(1.05rem, 2vw, 1.6rem);
+    background: white;
+    border-radius: 1rem;
+    border: 1px solid var(--linea);
+    box-shadow: 0 4px 14px #253c5e06;
+    min-width: 0;
+}
+.cifras .bloque { padding: 1.2rem; font-size: .9rem; font-weight: 550; color: var(--gris); }
+.cifras strong { display: block; color: var(--tinta); font-size: 1.85rem; line-height: 1.1; margin-top: .25rem; }
+.cifras svg {
+    width: 2.9rem;
+    height: 2.9rem;
+    padding: .65rem;
+    fill: none;
+    stroke: var(--azul);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+    background: #ebf2ff;
+    border-radius: .8rem;
+    flex-shrink: 0;
+}
+.cifras .bloque:nth-child(2) svg { stroke: #08775f; background: #def6ed; }
+.cifras .bloque:nth-child(3) svg { stroke: #af462f; background: #ffede6; }
+.titulo { border-bottom: 1px solid #e8eef5; padding-bottom: 1.15rem; gap: .55rem; }
+.titulo a { font-size: .88rem; }
+.lista { padding: 0; list-style: none; }
+.lista li + li { border-top: 1px solid #edf1f6; }
+.cita, .movimiento { padding: 1rem 0; font-size: .98rem; }
+.lista li:last-child, .lista li:last-child a { padding-bottom: .15rem; }
+.zona .cita:hover { text-decoration: none; }
+.cita:hover strong { color: var(--azul); text-decoration: underline; }
+.fecha { text-align: center; width: 3.1rem; flex-shrink: 0; background: #edf3ff; border-radius: .65rem; padding: .35rem; line-height: 1.15; }
+.fecha span { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
+.fecha b { font-size: 1.3rem; display: block; }
+.texto { flex: 1; min-width: 0; }
+.texto strong { display: block; font-weight: 650; color: var(--tinta); }
+.zona small { color: var(--gris); display: block; margin-top: .3rem; font-size: .85rem; font-weight: 400; }
+.flecha { font-size: 1.5rem; }
+.estado { padding: .24rem .6rem; border-radius: 2rem; color: #046450; background: #def6ed; font-size: .78rem; font-weight: 650; }
+.cancelada { color: #9c3d2c; background: #ffede6; }
+.zona .vacio { color: var(--gris); font-size: .94rem; margin: 1.4rem 0 .4rem; }
+.correo p { color: var(--gris); margin-top: .45rem; font-size: .92rem; }
+.correo form { flex-wrap: wrap; gap: .65rem; }
+.correo select { width: auto; }
+.zona :is(.form-control, .form-select) { padding-block: .66rem; font-size: .95rem; border-radius: .6rem; border-color: #c9d6e5; }
+.zona .is-invalid { border-color: #b02a37; }
+.perfil { grid-template-columns: minmax(0, 2fr) minmax(0,3fr); }
+.foto { text-align: center; }
+.foto .retrato { width: 7rem; height: 7rem; margin: 1.45rem auto; font-size: 2.7rem; }
+.subida { margin-top: 1.25rem; padding-top: 1.25rem; text-align: left; border-top: 1px solid var(--linea); }
+.subida .btn { width: 100%; margin-top: 1rem; }
+.perfil label { font-size: .93rem; display: block; margin-bottom: .45rem; font-weight: 600; }
+.datos form { display: grid; gap: 1.3rem; margin-top: 1.5rem; }
+.datos button { justify-self: start; }
+.datos input[readonly] { background: #f4f7fb; color: var(--gris); }
+@media (max-width: 850px) {
+    .columnas { grid-template-columns: 1fr; }
+    .cifras .bloque { flex-direction: column; align-items: flex-start; gap: .6rem; font-size: .81rem; }
+    .cifras strong { margin-top: auto; padding-top: .3rem; }
+    .cifras .bloque div { display: flex; flex-direction: column; flex: 1; }
+    .personal .navbar-nav { width: 100%; }
+    .personal .nav-link { padding: .25rem; }
+}
+@media (max-width: 570px) {
+    .cifras { grid-template-columns: 1fr; gap: .6rem; }
+    .cifras .bloque { flex-direction: row; padding: .72rem .9rem; align-items: center; font-size: .91rem; }
+    .cifras .bloque div { flex-direction: row; align-items: center; justify-content: space-between; gap: .7rem; }
+    .cifras strong { font-size: 1.45rem; padding: 0; margin: 0; }
+    .cifras svg { width: 2.2rem; height: 2.2rem; padding: .43rem; }
+    .movimiento { flex-direction: column; align-items: flex-start; gap: .55rem; }
+    .correo form, .correo .btn, .correo select, .datos button { width: 100%; }
+    .personal .navbar-text { width: 100%; display: block; }
+}

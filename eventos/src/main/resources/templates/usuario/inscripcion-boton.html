@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="boton(eventoId)" class="bg-white rounded-3 border p-3 mb-4"
+         aria-label="Inscripción al evento">
+    <div th:if="${mensaje}" class="alert alert-success" role="status" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <strong th:if="${inscrito}" class="d-block text-success">Inscripción confirmada</strong>
+            <span th:unless="${inicioPendiente}">Inscripciones cerradas. El evento ya ha comenzado.</span>
+            <span th:if="${inicioPendiente and plazasLibres == 0}">Aforo completo</span>
+            <span th:if="${inicioPendiente and plazasLibres > 0}"
+                  th:text="${plazasLibres == 1 ? '1 plaza libre' : plazasLibres + ' plazas libres'}"></span>
+        </div>
+
+        <div th:if="${inscrito}" class="d-flex flex-wrap align-items-center gap-2">
+            <a class="btn btn-primary" th:href="@{/mis-tickets}">Ver mis tickets</a>
+            <form th:if="${inicioPendiente}" class="d-inline"
+                  th:action="@{/eventos/{id}/cancelar(id=${eventoId})}" method="post"
+                  onsubmit="return confirm('¿Quieres cancelar tu inscripción en este evento?')">
+                <button type="submit" class="btn btn-outline-danger">Cancelar inscripción</button>
+            </form>
+        </div>
+
+        <div th:if="${!inscrito and inicioPendiente and plazasLibres > 0}">
+            <a th:if="${usuarioNombre == null}" class="btn btn-outline-primary" th:href="@{/login}">
+                Inicia sesión para inscribirte
+            </a>
+            <form th:if="${usuarioNombre != null}" class="d-inline"
+                  th:action="@{/eventos/{id}/inscribir(id=${eventoId})}" method="post">
+                <button type="submit" class="btn btn-primary">Inscribirme</button>
+            </form>
+        </div>
+    </div>
+</section>
+</body>
+</html>

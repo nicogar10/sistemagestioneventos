@@ -1,0 +1,10 @@
+.inscripciones tr > * { padding: 1.1rem .85rem; }
+.inscripciones tr > :first-child { width: 25%; padding-left: 1.25rem; }
+.inscripciones tr > :nth-child(2) { width: 27%; }
+.inscripciones tr > :nth-child(3) { width: 19%; }
+.inscripciones .accion { padding-right: 1.25rem; }
+@media (max-width: 960px) {
+    .listado.inscripciones tbody tr > * { width: 100%; padding: .4rem 0; }
+    .inscripciones tbody td { gap: .75rem; text-align: right; }
+    .inscripciones td::before { flex-shrink: 0; }
+}
