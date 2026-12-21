@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Asistentes y tickets · Administración de eventos</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" th:href="@{/css/panel-admin.css}">
+    <link rel="stylesheet" th:href="@{/css/gestion-inscripciones.css}">
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+<main class="container panel">
+    <header class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+        <div>
+            <p class="seccion">Administración</p>
+            <h1 class="mb-0">Asistentes y tickets <span class="total" th:text="${filas.totalElements}">0</span></h1>
+        </div>
+        <a class="btn btn-outline-primary" th:href="@{/admin}">Volver a usuarios</a>
+    </header>
+
+    <p th:if="${exito}" class="alert alert-success" role="status" th:text="${exito}"></p>
+    <p th:if="${aviso}" class="alert alert-warning" role="alert" th:text="${aviso}"></p>
+
+    <form method="get" th:action="@{/admin/inscripciones}" class="listado p-3 p-md-4 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md">
+                <label for="texto" class="form-label fw-semibold">Asistente o evento</label>
+                <input class="form-control" type="search" id="texto" name="texto" th:value="${texto}"
+                       placeholder="Nombre, correo o evento" maxlength="255">
+            </div>
+            <div class="col-12 col-md-3">
+                <label for="estado" class="form-label fw-semibold">Estado de inscripción</label>
+                <select class="form-select" name="estado" id="estado">
+                    <option value="">Todos</option>
+                    <option value="CONFIRMADA" th:selected="${estado == 'CONFIRMADA'}">Confirmada</option>
+                    <option value="CANCELADA" th:selected="${estado == 'CANCELADA'}">Cancelada</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-auto d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" type="submit">Buscar</button>
+                <a class="btn btn-outline-secondary" th:href="@{/admin/inscripciones}">Limpiar filtros</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="listado inscripciones">
+        <p th:if="${filas.empty}" class="vacio">No se han encontrado inscripciones con esos filtros.</p>
+        <table th:unless="${filas.empty}" class="table align-middle mb-0" aria-label="Inscripciones y tickets">
+            <thead>
+                <tr>
+                    <th scope="col">Asistente</th>
+                    <th scope="col">Evento y fecha</th>
+                    <th scope="col">Inscripción</th>
+                    <th scope="col">Ticket</th>
+                    <th scope="col" class="accion">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="fila : ${filas.content}">
+                    <th scope="row">
+                        <span class="nombre" th:text="${fila.nombre}"></span>
+                        <span class="correo" th:text="${fila.email}"></span>
+                    </th>
+                    <td data-campo="Evento">
+                        <div>
+                            <span class="nombre" th:text="${fila.evento}"></span>
+                            <span class="correo" th:text="${#temporals.format(fila.inicio, 'dd/MM/yyyy HH:mm')}"></span>
+                        </div>
+                    </td>
+                    <td data-campo="Inscripción">
+                        <div>
+                            <span class="estado" th:classappend="${fila.confirmada ? 'activa' : 'inactiva'}"
+                                  th:text="${fila.confirmada ? 'Confirmada' : 'Cancelada'}"></span>
+                            <span class="correo mt-1" th:if="${fila.cambio != null}"
+                                  th:text="${#temporals.format(fila.cambio, 'dd/MM/yyyy HH:mm')}"></span>
+                        </div>
+                    </td>
+                    <td data-campo="Ticket">
+                        <span th:if="${fila.codigoBreve == null}">Sin emitir</span>
+                        <div th:unless="${fila.codigoBreve == null}">
+                            <span class="fw-semibold" th:classappend="${fila.valido ? 'text-success' : 'text-secondary'}"
+                                  th:text="${fila.valido ? 'Válido' : 'No válido'}"></span>
+                            <span class="correo font-monospace" th:text="${fila.codigoBreve}"></span>
+                        </div>
+                    </td>
+                    <td class="accion" data-campo="Acción">
+                        <span class="propia" th:unless="${fila.editable}">Solo consulta</span>
+                        <form th:if="${fila.editable}" method="post"
+                              th:action="@{/admin/inscripciones/{id}/{accion}(id=${fila.id},accion=${fila.confirmada ? 'cancelar' : 'reactivar'})}"
+                              th:data-aviso="${fila.confirmada ? '¿Cancelar la inscripción e invalidar el ticket?' : '¿Reactivar la inscripción y ocupar una plaza?'}"
+                              onsubmit="return confirm(this.dataset.aviso)">
+                            <input type="hidden" name="texto" th:value="${texto}">
+                            <input type="hidden" name="estado" th:value="${estado}">
+                            <input type="hidden" name="pagina" th:value="${filas.number}">
+                            <button type="submit" class="btn btn-sm"
+                                    th:classappend="${fila.confirmada ? 'btn-outline-danger' : 'btn-outline-success'}"
+                                    th:text="${fila.confirmada ? 'Cancelar' : 'Reactivar'}"></button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <nav class="paginas" aria-label="Páginas de inscripciones" th:if="${filas.totalPages > 1}">
+            <span th:text="|Página ${filas.number + 1} de ${filas.totalPages}|"></span>
+            <div class="enlaces">
+                <a th:if="${filas.hasPrevious()}"
+                   th:href="@{/admin/inscripciones(texto=${texto},estado=${estado},pagina=${filas.number - 1})}">Anterior</a>
+                <a th:if="${filas.hasNext()}"
+                   th:href="@{/admin/inscripciones(texto=${texto},estado=${estado},pagina=${filas.number + 1})}">Siguiente</a>
+            </div>
+        </nav>
+    </div>
+    <p class="small text-secondary mt-3">Cada fila corresponde a una inscripción. Se muestran los primeros ocho caracteres del ticket.</p>
+</main>
+</body>
+</html>
