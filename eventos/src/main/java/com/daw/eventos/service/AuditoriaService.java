@@ -37,6 +37,14 @@ public class AuditoriaService {
         auditoriaRepository.save(new Auditoria(actor, accion, entidad, entidadId, descripcion));
     }
 
+    // Para los eventos de Spring Security usamos la identidad acreditada por el evento.
+    @Transactional
+    public void registrarAcceso(UsuarioPrincipal principal, TipoAccion accion, String descripcion) {
+        Usuario actor = principal == null ? null : buscarActor(principal);
+        Long usuarioId = actor == null ? null : actor.getId();
+        auditoriaRepository.save(new Auditoria(actor, accion, "Usuario", usuarioId, descripcion));
+    }
+
     // Al pasar de página, los registros creados después de abrir la lista quedan fuera.
     @Transactional(readOnly = true)
     public long obtenerCorte(Long corte) {
@@ -77,6 +85,10 @@ public class AuditoriaService {
         if (!(sesion.getPrincipal() instanceof UsuarioPrincipal principal)) {
             throw new IllegalStateException("Tipo de usuario autenticado no reconocido");
         }
+        return buscarActor(principal);
+    }
+
+    private Usuario buscarActor(UsuarioPrincipal principal) {
         return usuarioRepository.findById(principal.getId())
                 .orElseThrow(() -> new IllegalStateException("El usuario de la sesión ya no existe"));
     }
