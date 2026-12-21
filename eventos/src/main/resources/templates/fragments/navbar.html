@@ -1,7 +1,7 @@
 <nav th:fragment="navbar" xmlns:th="http://www.thymeleaf.org"
      class="navbar navbar-expand-lg bg-body-tertiary" aria-label="Principal">
     <div class="container my-0 d-flex flex-wrap gap-2">
-        <a class="navbar-brand" th:href="@{/}">Eventos</a>
+        <a class="navbar-brand" th:href="@{/eventos}">Eventos</a>
         <ul class="navbar-nav flex-row flex-wrap align-items-center gap-2 ms-lg-auto">
             <li class="nav-item" th:if="${usuarioNombre != null}">
                 <a class="nav-link" th:href="@{/dashboard}">Mi panel</a>

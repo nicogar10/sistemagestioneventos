@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import com.daw.eventos.model.Asistente;
@@ -29,12 +30,26 @@ public interface AsistenteRepository extends JpaRepository<Asistente, Long> {
     @EntityGraph(attributePaths = { "usuario", "evento" })
     Optional<Asistente> findWithUsuarioAndEventoById(Long id);
 
+    // Cada inscripción aparece una vez, ordenada según su último cambio.
     @EntityGraph(attributePaths = { "evento" })
-    List<Asistente> findTop5ByUsuarioIdOrderByFechaInscripcionDesc(Long usuarioId);
+    @Query("""
+            select a from Asistente a
+            where a.usuario.id = :usuarioId
+            order by coalesce(a.fechaCancelacion, a.fechaInscripcion) desc, a.id desc
+            """)
+    List<Asistente> actividadReciente(Long usuarioId, Pageable limite);
 
-    @EntityGraph(attributePaths = { "evento" })
-    List<Asistente> findTop3ByUsuarioIdAndEstadoAndEventoFechaInicioAfterOrderByEventoFechaInicioAsc(
-            Long usuarioId, EstadoInscripcion estado, LocalDateTime desde);
+    // La agenda y el resumen por correo comparten el mismo criterio.
+    @EntityGraph(attributePaths = { "evento", "evento.lugar" })
+    @Query("""
+            select a from Asistente a
+            where a.usuario.id = :usuarioId
+              and a.estado = com.daw.eventos.model.EstadoInscripcion.CONFIRMADA
+              and a.evento.estado = com.daw.eventos.model.EstadoEvento.PUBLICADO
+              and a.evento.fechaInicio > :ahora
+            order by a.evento.fechaInicio, a.id
+            """)
+    Page<Asistente> proximos(Long usuarioId, LocalDateTime ahora, Pageable limite);
 
     @EntityGraph(attributePaths = { "evento" })
     List<Asistente> findByUsuarioIdAndFechaInscripcionAfterOrderByFechaInscripcionDesc(

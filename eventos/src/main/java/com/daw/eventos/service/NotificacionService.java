@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
@@ -79,9 +80,8 @@ public class NotificacionService {
                 .toList();
         List<Asistente> canceladas = asistenteRepository
                 .findByUsuarioIdAndFechaCancelacionAfterOrderByFechaCancelacionDesc(id, desde);
-        List<Asistente> proximos = asistenteRepository
-                .findTop3ByUsuarioIdAndEstadoAndEventoFechaInicioAfterOrderByEventoFechaInicioAsc(
-                        id, EstadoInscripcion.CONFIRMADA, ahora);
+        List<Asistente> proximos = asistenteRepository.proximos(id, ahora, PageRequest.of(0, 3))
+                .getContent();
 
         StringBuilder html = new StringBuilder();
         html.append("<h2>Tu resumen de actividad ").append(periodo.getEtiqueta()).append("</h2>");
