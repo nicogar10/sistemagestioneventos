@@ -4,6 +4,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
+import com.daw.eventos.model.TipoAccion;
 import com.daw.eventos.model.Usuario;
 import com.daw.eventos.repository.UsuarioRepository;
 import com.daw.eventos.model.TipoToken;
@@ -21,14 +22,17 @@ public class UsuarioService {
     private final EmailService emailService;
     private final TokenService tokenService;
     private final String baseUrl;
+    private final AuditoriaService auditoria;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, EmailService emailService, TokenService tokenService, @Value("${app.base-url}") String baseUrl) {
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, EmailService emailService, TokenService tokenService,
+            AuditoriaService auditoria, @Value("${app.base-url}") String baseUrl) {
         
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
         this.tokenService = tokenService;
         this.baseUrl = baseUrl;
+        this.auditoria = auditoria;
 
     }
 
@@ -48,6 +52,7 @@ public class UsuarioService {
         usuario.setPassword(passwordEncoder.encode(password));
 
         Usuario guardado = usuarioRepository.save(usuario);
+        auditoria.registrar(TipoAccion.REGISTRO, "Usuario", guardado.getId(), "Registro por formulario.");
         enviarBienvenida(guardado);
         enviarConfirmacion(guardado);
         return guardado;
@@ -59,7 +64,9 @@ public class UsuarioService {
         String nombre = HtmlUtils.htmlEscape(usuario.getNombre());
         String html = "<h2>¡Bienvenido/a, " + nombre + "!</h2>"
                 + "<p>Tu cuenta en el Sistema de Gestión de Eventos se ha creado correctamente.</p>";
-        emailService.enviar(usuario.getEmail(), "Bienvenido/a al Sistema de Gestión de Eventos", html);
+        if (emailService.enviar(usuario.getEmail(), "Bienvenido/a al Sistema de Gestión de Eventos", html)) {
+            auditoria.registrar(TipoAccion.ENVIAR_EMAIL, "Usuario", usuario.getId(), "Envío del correo de bienvenida.");
+        }
 
     }
 
@@ -69,7 +76,9 @@ public class UsuarioService {
         String enlace = baseUrl + "/confirmar?token=" + token;
         String html = "<p>Confirma tu cuenta pulsando el enlace (válido 24 horas):</p>"
                 + "<p><a href=\"" + enlace + "\">Confirmar mi cuenta</a></p>";
-        emailService.enviar(usuario.getEmail(), "Confirma tu cuenta", html);
+        if (emailService.enviar(usuario.getEmail(), "Confirma tu cuenta", html)) {
+            auditoria.registrar(TipoAccion.ENVIAR_EMAIL, "Usuario", usuario.getId(), "Envío del correo de confirmación.");
+        }
 
     }
     
@@ -84,6 +93,7 @@ public class UsuarioService {
 
         usuario.get().setEmailConfirmado(true);
         usuarioRepository.save(usuario.get());
+        auditoria.registrar(TipoAccion.MODIFICAR, "Usuario", usuario.get().getId(), "Correo confirmado.");
         return true;
 
     }
@@ -103,7 +113,10 @@ public class UsuarioService {
         String html = "<p>Has pedido restablecer tu contraseña. El enlace es válido 1 hora:</p>"
                 + "<p><a href=\"" + enlace + "\">Restablecer contraseña</a></p>"
                 + "<p>Si no lo has pedido tú, ignora este correo.</p>";
-        emailService.enviar(usuario.getEmail(), "Restablecer contraseña", html);
+        if (emailService.enviar(usuario.getEmail(), "Restablecer contraseña", html)) {
+            auditoria.registrar(TipoAccion.ENVIAR_EMAIL, "Usuario", usuario.getId(),
+                    "Envío del correo de recuperación de contraseña.");
+        }
 
     }
 
@@ -125,6 +138,7 @@ public class UsuarioService {
         usuario.get().setPassword(passwordEncoder.encode(nuevaPassword));
         usuario.get().setEmailConfirmado(true); 
         usuarioRepository.save(usuario.get());
+        auditoria.registrar(TipoAccion.MODIFICAR, "Usuario", usuario.get().getId(), "Contraseña restablecida.");
         return true;
         
     }
@@ -156,7 +170,9 @@ public class UsuarioService {
                 u.setEmailConfirmado(true);
                 u.setPassword(null);
             }
-            return usuarioRepository.save(u);
+            Usuario vinculada = usuarioRepository.save(u);
+            auditoria.registrar(TipoAccion.MODIFICAR, "Usuario", vinculada.getId(), "Cuenta vinculada a OAuth2.");
+            return vinculada;
         }
 
         // 3. cuenta nueva
@@ -169,6 +185,7 @@ public class UsuarioService {
         asignarProveedor(u, proveedor, idProveedor);
 
         Usuario guardado = usuarioRepository.save(u);
+        auditoria.registrar(TipoAccion.REGISTRO, "Usuario", guardado.getId(), "Registro mediante OAuth2.");
         enviarBienvenida(guardado);
         return guardado;
     }

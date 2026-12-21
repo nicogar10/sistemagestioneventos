@@ -1,25 +1,34 @@
 <nav th:fragment="navbar" xmlns:th="http://www.thymeleaf.org"
-     class="navbar navbar-expand-lg bg-body-tertiary">
-    <div class="container">
-        <a class="navbar-brand" th:href="@{/}">Eventos</a>
-        <ul class="navbar-nav ms-auto align-items-center">
-
+     class="navbar navbar-expand-lg bg-body-tertiary" aria-label="Principal">
+    <div class="container my-0 d-flex flex-wrap gap-2">
+        <a class="navbar-brand" th:href="@{/eventos}">Eventos</a>
+        <ul class="navbar-nav flex-row flex-wrap align-items-center gap-2 ms-lg-auto">
+            <li class="nav-item" th:if="${usuarioNombre != null}">
+                <a class="nav-link" th:href="@{/dashboard}">Mi panel</a>
+            </li>
+            <li class="nav-item" th:if="${usuarioNombre != null}">
+                <a class="nav-link" th:href="@{/mis-inscripciones}">Mis inscripciones</a>
+            </li>
+            <li class="nav-item" th:if="${usuarioNombre != null}">
+                <a class="nav-link" th:href="@{/mis-tickets}">Mis tickets</a>
+            </li>
+            <li class="nav-item" th:if="${usuarioNombre != null}">
+                <a class="nav-link" th:href="@{/perfil}">Mi perfil</a>
+            </li>
             <li class="nav-item" th:if="${esAdmin}">
                 <a class="nav-link" th:href="@{/admin}">Administración</a>
             </li>
-
             <li class="nav-item" th:if="${usuarioNombre == null}">
                 <a class="nav-link" th:href="@{/login}">Iniciar sesión</a>
             </li>
             <li class="nav-item" th:if="${usuarioNombre == null}">
                 <a class="nav-link" th:href="@{/registro}">Registrarse</a>
             </li>
-
             <li class="nav-item" th:if="${usuarioNombre != null}">
-                <span class="navbar-text me-3" th:text="${usuarioNombre}">Nombre</span>
+                <span class="navbar-text text-break" th:text="${usuarioNombre}">Nombre</span>
             </li>
             <li class="nav-item" th:if="${usuarioNombre != null}">
-                <form th:action="@{/logout}" method="post">
+                <form class="d-inline" th:action="@{/logout}" method="post">
                     <button type="submit" class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
                 </form>
             </li>

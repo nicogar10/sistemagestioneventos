@@ -32,6 +32,8 @@
 
         <p th:text="${evento.descripcion}"></p>
 
+        <div th:replace="~{usuario/inscripcion-boton :: boton(${evento.id})}"></div>
+
         <p>
             <strong>Categoría:</strong>
             <span th:text="${evento.categoria}"></span>
@@ -187,8 +189,6 @@
             </div>
 
         </section>
-
-        <!-- Inscripción al evento: Persona 3 -->
 
     </main>
 
