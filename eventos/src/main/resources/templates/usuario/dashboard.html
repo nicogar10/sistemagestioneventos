@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mi panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+<div class="container py-4">
+
+    <div class="d-flex align-items-center mb-4">
+        <img th:if="${usuario.fotoUrl}" th:src="${usuario.fotoUrl}" alt="Foto de perfil"
+             class="rounded-circle me-3" width="64" height="64" style="object-fit: cover;">
+        <div th:unless="${usuario.fotoUrl}"
+             class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-3"
+             style="width: 64px; height: 64px; font-size: 1.5rem;"
+             th:text="${#strings.toUpperCase(#strings.substring(usuario.nombre, 0, 1))}">E</div>
+        <div>
+            <h1 class="h3 mb-0">Hola, <span th:text="${usuario.nombre}">Usuario</span></h1>
+            <small class="text-muted">Este es el resumen de tu actividad</small>
+        </div>
+    </div>
+
+    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card text-center"><div class="card-body">
+                <div class="display-6" th:text="${resumen.confirmadas()}">0</div>
+                <div class="text-muted">Inscripciones activas</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center"><div class="card-body">
+                <div class="display-6" th:text="${resumen.canceladas()}">0</div>
+                <div class="text-muted">Canceladas</div>
+            </div></div>
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="card h-100"><div class="card-body d-flex flex-wrap gap-2 align-items-center">
+                <a class="btn btn-primary" th:href="@{/mis-inscripciones}">Mis inscripciones</a>
+                <a class="btn btn-primary" th:href="@{/mis-tickets}">Mis tickets</a>
+                <a class="btn btn-outline-secondary" th:href="@{/perfil}">Mi perfil</a>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">Próximos eventos</div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item text-muted" th:if="${resumen.proximos().isEmpty()}">
+                        No tienes eventos próximos.
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between" th:each="a : ${resumen.proximos()}">
+                        <span th:text="${a.evento.nombre}">Evento</span>
+                        <span class="text-muted" th:text="${#temporals.format(a.evento.fechaInicio, 'dd/MM/yyyy HH:mm')}">fecha</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">Actividad reciente</div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item text-muted" th:if="${resumen.recientes().isEmpty()}">
+                        Todavía no tienes actividad.
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center"
+                        th:each="a : ${resumen.recientes()}">
+                        <span>
+                            <span th:text="${a.evento.nombre}">Evento</span><br>
+                            <small class="text-muted" th:text="${#temporals.format(a.fechaInscripcion, 'dd/MM/yyyy HH:mm')}">fecha</small>
+                        </span>
+                        <span class="badge"
+                              th:classappend="${a.estado.name() == 'CONFIRMADA'} ? 'bg-success' : 'bg-secondary'"
+                              th:text="${a.estado}">CONFIRMADA</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-body">
+            <h2 class="h5">Resumen de actividad por correo</h2>
+            <form th:action="@{/dashboard/resumen}" method="post" class="row g-2 align-items-center">
+                <div class="col-auto">
+                    <select name="periodo" class="form-select" aria-label="Periodo del resumen">
+                        <option value="DIARIO">Diario</option>
+                        <option value="SEMANAL" selected>Semanal</option>
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-outline-primary">Enviarme el resumen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>
