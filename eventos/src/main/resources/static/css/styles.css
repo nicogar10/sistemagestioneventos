@@ -90,9 +90,12 @@ textarea {
     margin-top: 24px;
 }
 
-/* Botones */
-
-.btn {
+/* Bootstrap conserva el color y el borde de los botones de contorno. */
+.btn-primary,
+.btn-success,
+.btn-danger,
+.btn-warning,
+.btn-secondary {
     display: inline-block;
     padding: 9px 16px;
     border: none;
@@ -104,7 +107,6 @@ textarea {
 }
 
 .btn:hover {
-    color: white;
     filter: brightness(0.9);
 }
 

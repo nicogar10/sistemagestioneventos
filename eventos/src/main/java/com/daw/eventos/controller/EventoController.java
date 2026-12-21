@@ -1,12 +1,14 @@
 package com.daw.eventos.controller;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,7 +20,9 @@ import org.springframework.web.server.ResponseStatusException;
 import com.daw.eventos.model.Evento;
 import com.daw.eventos.model.EstadoEvento;
 import com.daw.eventos.model.TipoAccion;
+import com.daw.eventos.security.UsuarioPrincipal;
 import com.daw.eventos.service.EventoService;
+import com.daw.eventos.service.InscripcionService;
 import com.daw.eventos.service.LugarService;
 import com.daw.eventos.service.OrganizadorService;
 import com.daw.eventos.service.OpenMeteoService;
@@ -34,6 +38,7 @@ import lombok.RequiredArgsConstructor;
 public class EventoController {
 
     private final EventoService eventoService;
+    private final InscripcionService inscripcionService;
     private final LugarService lugarService;
     private final OrganizadorService organizadorService;
     private final OpenMeteoService openMeteoService;
@@ -99,7 +104,8 @@ public class EventoController {
     }
 
     @GetMapping("/{id}")
-    public String detalle(@PathVariable Long id, Model model) {
+    public String detalle(@PathVariable Long id,
+            @AuthenticationPrincipal UsuarioPrincipal principal, Model model) {
 
         Evento evento;
 
@@ -118,6 +124,13 @@ public class EventoController {
         }
 
         model.addAttribute("evento", evento);
+
+        // El servicio vuelve a comprobar el aforo al confirmar la inscripción.
+        long ocupadas = inscripcionService.plazasOcupadas(id);
+        boolean inscrito = principal != null && inscripcionService.estaInscrito(principal.getId(), id);
+        model.addAttribute("inscrito", inscrito);
+        model.addAttribute("plazasLibres", Math.max(0L, evento.getAforoMaximo() - ocupadas));
+        model.addAttribute("inicioPendiente", evento.getFechaInicio().isAfter(LocalDateTime.now()));
 
         model.addAttribute("meteorologia",
                 openMeteoService.obtenerPrevision(evento));
