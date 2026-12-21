@@ -14,8 +14,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.daw.eventos.dto.PerfilForm;
 import com.daw.eventos.exception.PerfilException;
+import com.daw.eventos.model.TipoAccion;
 import com.daw.eventos.model.Usuario;
 import com.daw.eventos.security.UsuarioPrincipal;
+import com.daw.eventos.service.AuditoriaService;
 import com.daw.eventos.service.PerfilService;
 
 import jakarta.validation.Valid;
@@ -24,9 +26,12 @@ import jakarta.validation.Valid;
 @RequestMapping("/perfil")
 public class PerfilController {
 
+    private final AuditoriaService auditoriaService;
     private final PerfilService perfilService;
 
-    public PerfilController(PerfilService perfilService) {
+    public PerfilController(AuditoriaService auditoriaService,
+            PerfilService perfilService) {
+        this.auditoriaService = auditoriaService;
         this.perfilService = perfilService;
     }
 
@@ -41,6 +46,8 @@ public class PerfilController {
         form.setApellidos(usuario.getApellidos());
         model.addAttribute("usuario", usuario);
         model.addAttribute("perfilForm", form);
+        auditoriaService.registrar(TipoAccion.CONSULTAR, "Usuario", usuario.getId(),
+                "Consulta del perfil propio.");
         return "usuario/perfil";
     }
 
@@ -57,7 +64,6 @@ public class PerfilController {
         }
         try {
             perfilService.actualizarDatos(principal.getId(), form);
-            // TODO auditoría: AuditoriaService de la Persona 4 -> acción MODIFICAR
             ra.addFlashAttribute("mensaje", "Datos actualizados correctamente.");
         } catch (PerfilException e) {
             ra.addFlashAttribute("error", e.getMessage());

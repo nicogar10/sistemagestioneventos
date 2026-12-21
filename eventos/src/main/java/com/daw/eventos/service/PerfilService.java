@@ -13,10 +13,13 @@ import javax.imageio.ImageIO;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.daw.eventos.dto.PerfilForm;
 import com.daw.eventos.exception.PerfilException;
+import com.daw.eventos.model.TipoAccion;
 import com.daw.eventos.model.Usuario;
 import com.daw.eventos.repository.UsuarioRepository;
 
@@ -30,10 +33,13 @@ public class PerfilService {
             "image/jpeg", ".jpg",
             "image/png", ".png");
 
+    private final AuditoriaService auditoriaService;
     private final UsuarioRepository usuarioRepository;
     private final RandomUserService randomUserService;
 
-    public PerfilService(UsuarioRepository usuarioRepository, RandomUserService randomUserService) {
+    public PerfilService(AuditoriaService auditoriaService,
+            UsuarioRepository usuarioRepository, RandomUserService randomUserService) {
+        this.auditoriaService = auditoriaService;
         this.usuarioRepository = usuarioRepository;
         this.randomUserService = randomUserService;
     }
@@ -46,9 +52,17 @@ public class PerfilService {
     @Transactional
     public Usuario actualizarDatos(Long usuarioId, PerfilForm form) {
         Usuario usuario = buscar(usuarioId);
-        usuario.setNombre(form.getNombre().trim());
-        usuario.setApellidos(form.getApellidos().trim());
-        return usuarioRepository.save(usuario);
+        String nombre = form.getNombre().trim();
+        String apellidos = form.getApellidos().trim();
+        if (nombre.equals(usuario.getNombre()) && apellidos.equals(usuario.getApellidos())) {
+            return usuario;
+        }
+        usuario.setNombre(nombre);
+        usuario.setApellidos(apellidos);
+        Usuario guardado = usuarioRepository.save(usuario);
+        auditoriaService.registrar(TipoAccion.MODIFICAR, "Usuario", usuarioId,
+                "Actualización de datos del perfil propio.");
+        return guardado;
     }
 
     @Transactional
@@ -59,12 +73,14 @@ public class PerfilService {
         if (archivo.getSize() > MAX_BYTES) {
             throw new PerfilException("La imagen no puede superar 2 MB.");
         }
-        String extension = EXTENSIONES.get(archivo.getContentType());
+        String tipo = archivo.getContentType();
+        String extension = tipo == null ? null : EXTENSIONES.get(tipo);
         if (extension == null) {
             throw new PerfilException("Formato no válido. Usa JPG o PNG.");
         }
-        try {
-            BufferedImage imagen = ImageIO.read(archivo.getInputStream());
+        Usuario usuario = buscar(usuarioId);
+        try (InputStream entrada = archivo.getInputStream()) {
+            BufferedImage imagen = ImageIO.read(entrada);
             if (imagen == null) {
                 throw new PerfilException("El archivo no es una imagen válida.");
             }
@@ -73,10 +89,7 @@ public class PerfilService {
             try (InputStream in = archivo.getInputStream()) {
                 Files.copy(in, CARPETA_FOTOS.resolve(nombre));
             }
-            Usuario usuario = buscar(usuarioId);
-            borrarFotoLocal(usuario.getFotoUrl());
-            usuario.setFotoUrl(PREFIJO_URL + nombre);
-            return usuarioRepository.save(usuario);
+            return cambiarFoto(usuario, PREFIJO_URL + nombre, "Actualización de foto de perfil por subida local.");
         } catch (IOException e) {
             throw new PerfilException("No se ha podido guardar la imagen.");
         }
@@ -88,9 +101,32 @@ public class PerfilService {
                 .orElseThrow(() -> new PerfilException(
                         "El servicio de imágenes no está disponible ahora mismo. Inténtalo más tarde."));
         Usuario usuario = buscar(usuarioId);
-        borrarFotoLocal(usuario.getFotoUrl());
+        return cambiarFoto(usuario, url, "Actualización de foto de perfil mediante Random User.");
+    }
+
+    private Usuario cambiarFoto(Usuario usuario, String url, String descripcion) {
+        String anterior = usuario.getFotoUrl();
+        if (url.equals(anterior)) {
+            return usuario;
+        }
+
+        // Los archivos no participan en el rollback de JPA. Conservar la foto anterior
+        // hasta que se confirmen tanto el cambio de perfil como su auditoría.
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int estado) {
+                if (estado == STATUS_COMMITTED) {
+                    borrarFotoLocal(anterior);
+                } else if (estado == STATUS_ROLLED_BACK) {
+                    borrarFotoLocal(url);
+                }
+            }
+        });
+
         usuario.setFotoUrl(url);
-        return usuarioRepository.save(usuario);
+        Usuario guardado = usuarioRepository.save(usuario);
+        auditoriaService.registrar(TipoAccion.MODIFICAR, "Usuario", usuario.getId(), descripcion);
+        return guardado;
     }
 
     private Usuario buscar(Long usuarioId) {

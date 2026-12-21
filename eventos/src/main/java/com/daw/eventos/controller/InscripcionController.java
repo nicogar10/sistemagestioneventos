@@ -19,9 +19,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.daw.eventos.exception.InscripcionException;
 import com.daw.eventos.exception.PerfilException;
+import com.daw.eventos.model.TipoAccion;
 import com.daw.eventos.model.Asistente;
 import com.daw.eventos.model.Ticket;
 import com.daw.eventos.security.UsuarioPrincipal;
+import com.daw.eventos.service.AuditoriaService;
 import com.daw.eventos.service.InscripcionService;
 import com.daw.eventos.service.NotificacionService;
 import com.daw.eventos.service.PerfilService;
@@ -31,12 +33,15 @@ public class InscripcionController {
 
     private static final int TAMANO_PAGINA = 5;
 
+    private final AuditoriaService auditoriaService;
     private final InscripcionService inscripcionService;
     private final NotificacionService notificacionService;
     private final PerfilService perfilService;
 
-    public InscripcionController(InscripcionService inscripcionService,
+    public InscripcionController(AuditoriaService auditoriaService,
+            InscripcionService inscripcionService,
             NotificacionService notificacionService, PerfilService perfilService) {
+        this.auditoriaService = auditoriaService;
         this.inscripcionService = inscripcionService;
         this.notificacionService = notificacionService;
         this.perfilService = perfilService;
@@ -52,7 +57,6 @@ public class InscripcionController {
         try {
             Asistente asistente = inscripcionService.inscribir(principal.getId(), eventoId);
             notificacionService.confirmarInscripcion(asistente.getId());
-            // TODO auditoría: AuditoriaService de la Persona 4 -> acción INSCRIBIR
             ra.addFlashAttribute("mensaje", "Inscripción confirmada. Tu ticket está en «Mis tickets».");
         } catch (InscripcionException e) {
             ra.addFlashAttribute("error", e.getMessage());
@@ -69,7 +73,6 @@ public class InscripcionController {
         }
         try {
             inscripcionService.cancelar(principal.getId(), eventoId);
-            // TODO auditoría: AuditoriaService de la Persona 4 -> acción CANCELAR
             ra.addFlashAttribute("mensaje", "Inscripción cancelada.");
         } catch (InscripcionException e) {
             ra.addFlashAttribute("error", e.getMessage());
@@ -87,6 +90,8 @@ public class InscripcionController {
                 Sort.by(Sort.Direction.DESC, "fechaInscripcion"));
         Page<Asistente> resultado = inscripcionService.inscripcionesDelUsuario(principal.getId(), pageable);
         model.addAttribute("page", resultado);
+        auditoriaService.registrar(TipoAccion.CONSULTAR, "Asistente", null,
+                "Consulta de mis inscripciones. Página " + (resultado.getNumber() + 1L) + ".");
         return "usuario/inscripciones";
     }
 
@@ -103,6 +108,8 @@ public class InscripcionController {
         resultado.forEach(t -> validez.put(t.getId(), inscripcionService.ticketValido(t)));
         model.addAttribute("page", resultado);
         model.addAttribute("validez", validez);
+        auditoriaService.registrar(TipoAccion.CONSULTAR, "Ticket", null,
+                "Consulta de mis tickets. Página " + (resultado.getNumber() + 1L) + ".");
         return "usuario/tickets";
     }
 
@@ -118,6 +125,8 @@ public class InscripcionController {
             model.addAttribute("ticket", ticket);
             model.addAttribute("valido", inscripcionService.ticketValido(ticket));
             model.addAttribute("usuario", perfilService.obtener(principal.getId()));
+            auditoriaService.registrar(TipoAccion.CONSULTAR, "Ticket", ticket.getId(),
+                    "Consulta del detalle de un ticket propio.");
             return "usuario/ticket-detalle";
         } catch (InscripcionException | PerfilException e) {
             ra.addFlashAttribute("error", e.getMessage());

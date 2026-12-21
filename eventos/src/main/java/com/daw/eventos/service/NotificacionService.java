@@ -11,6 +11,7 @@ import org.springframework.web.util.HtmlUtils;
 
 import com.daw.eventos.dto.PeriodoResumen;
 import com.daw.eventos.exception.PerfilException;
+import com.daw.eventos.model.TipoAccion;
 import com.daw.eventos.model.Asistente;
 import com.daw.eventos.model.EstadoInscripcion;
 import com.daw.eventos.model.Evento;
@@ -28,10 +29,13 @@ public class NotificacionService {
     private static final Logger log = LoggerFactory.getLogger(NotificacionService.class);
     private static final DateTimeFormatter FORMATO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    private final AuditoriaService auditoriaService;
     private final EmailService emailService;
     private final AsistenteRepository asistenteRepository;
 
-    public NotificacionService(EmailService emailService, AsistenteRepository asistenteRepository) {
+    public NotificacionService(AuditoriaService auditoriaService,
+            EmailService emailService, AsistenteRepository asistenteRepository) {
+        this.auditoriaService = auditoriaService;
         this.emailService = emailService;
         this.asistenteRepository = asistenteRepository;
     }
@@ -50,11 +54,17 @@ public class NotificacionService {
                     + "<p>Te has inscrito en <strong>" + HtmlUtils.htmlEscape(evento.getNombre()) + "</strong>"
                     + " (" + evento.getFechaInicio().format(FORMATO) + ").</p>"
                     + "<p>Puedes consultar tu ticket en la sección «Mis tickets».</p>";
-            emailService.enviar(usuario.getEmail(),
+            boolean enviado = emailService.enviar(usuario.getEmail(),
                     "Inscripción confirmada: " + evento.getNombre(), html);
+            if (!enviado) {
+                log.warn("No se pudo enviar la confirmación de la inscripción {}", asistenteId);
+                return;
+            }
         } catch (RuntimeException e) {
-            log.warn("No se pudo enviar la confirmación de inscripción {}: {}", asistenteId, e.getMessage());
+            log.warn("Error al preparar o enviar la confirmación de la inscripción {}", asistenteId);
+            return;
         }
+        registrarEnvio("Asistente", asistenteId, "Correo de confirmación de inscripción enviado.");
     }
 
     /** Resumen de actividad diario o semanal. Si falla, avisa al usuario. */
@@ -84,6 +94,16 @@ public class NotificacionService {
                 "Resumen de actividad " + periodo.getEtiqueta(), html.toString());
         if (!enviado) {
             throw new PerfilException("No se ha podido enviar el correo. Inténtalo más tarde.");
+        }
+        registrarEnvio("Usuario", id, "Resumen de actividad " + periodo.getEtiqueta() + " enviado.");
+    }
+
+    // Un correo aceptado por el servidor no se puede deshacer ni debe enviarse dos veces.
+    private void registrarEnvio(String entidad, Long id, String descripcion) {
+        try {
+            auditoriaService.registrar(TipoAccion.ENVIAR_EMAIL, entidad, id, descripcion);
+        } catch (RuntimeException e) {
+            log.error("Correo enviado sin poder registrar la auditoría de {} {}", entidad, id, e);
         }
     }
 

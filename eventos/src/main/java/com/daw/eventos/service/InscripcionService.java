@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.daw.eventos.exception.InscripcionException;
+import com.daw.eventos.model.TipoAccion;
 import com.daw.eventos.model.Asistente;
 import com.daw.eventos.model.EstadoEvento;
 import com.daw.eventos.model.EstadoInscripcion;
@@ -25,14 +26,17 @@ import jakarta.persistence.PersistenceContext;
 @Service
 public class InscripcionService {
 
+    private final AuditoriaService auditoriaService;
     private final AsistenteRepository asistenteRepository;
     private final TicketRepository ticketRepository;
 
     @PersistenceContext
     private EntityManager em;
 
-    public InscripcionService(AsistenteRepository asistenteRepository,
+    public InscripcionService(AuditoriaService auditoriaService,
+            AsistenteRepository asistenteRepository,
             TicketRepository ticketRepository) {
+        this.auditoriaService = auditoriaService;
         this.asistenteRepository = asistenteRepository;
         this.ticketRepository = ticketRepository;
     }
@@ -72,6 +76,7 @@ public class InscripcionService {
             throw new InscripcionException("No quedan plazas disponibles.");
         }
 
+        boolean reactivada = asistente != null;
         LocalDateTime ahora = LocalDateTime.now();
         if (asistente == null) {
             asistente = new Asistente();
@@ -84,6 +89,10 @@ public class InscripcionService {
         asistente.setFechaCancelacion(null);
         asistente = asistenteRepository.save(asistente);
 
+        // El alta, la emisión de ticket y sus registros se confirman juntos.
+        String descripcion = reactivada ? "Inscripción reactivada" : "Inscripción confirmada";
+        auditoriaService.registrar(TipoAccion.INSCRIBIR, "Asistente", asistente.getId(),
+                descripcion + " en el evento " + eventoId + ".");
         crearTicketSiNoExiste(asistente);
         return asistente;
     }
@@ -101,6 +110,8 @@ public class InscripcionService {
         asistente.setEstado(EstadoInscripcion.CANCELADA);
         asistente.setFechaCancelacion(LocalDateTime.now());
         asistenteRepository.save(asistente);
+        auditoriaService.registrar(TipoAccion.CANCELAR, "Asistente", asistente.getId(),
+                "Inscripción cancelada en el evento " + eventoId + ".");
     }
 
     @Transactional(readOnly = true)
@@ -159,6 +170,8 @@ public class InscripcionService {
         ticket.setAsistente(asistente);
         ticket.setCodigo(UUID.randomUUID().toString());
         ticket.setFechaEmision(LocalDateTime.now());
-        ticketRepository.save(ticket);
+        Ticket guardado = ticketRepository.save(ticket);
+        auditoriaService.registrar(TipoAccion.CREAR, "Ticket", guardado.getId(),
+                "Ticket emitido para la inscripción " + asistente.getId() + ".");
     }
 }
